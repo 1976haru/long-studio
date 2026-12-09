@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 from typing import Any
@@ -18,6 +19,9 @@ log = get_logger("queue")
 
 WAIT_MAX_SEC = 50.0
 WORKER_START_TIMEOUT = 5.0
+REVIVE_COOLDOWN_SEC = 5.0
+WAIT_REVIVE_INTERVAL_SEC = 10.0
+ACTIVE = ("queued", "running")
 
 DETACHED_PROCESS = 0x00000008
 CREATE_NEW_PROCESS_GROUP = 0x00000200
@@ -124,25 +128,81 @@ def enqueue(kind: str, params: dict[str, Any] | None = None, project_id: str | N
     return job
 
 
-def get(job_id: str, settings: Settings | None = None) -> dict[str, Any]:
-    return model.load_job(job_id, settings)
+# ------------------------------------------------------------------ reviving the worker on reads
+# A client that was closed and reopened only *reads* job state. If the worker died meanwhile
+# (killed, attached to the old client, idle race), nobody would ever pick up queued jobs or
+# mark running ones interrupted. So read paths restart the worker when active jobs exist.
+_revive_lock = threading.Lock()
+_revive_state: dict[str, dict[str, Any]] = {}  # jobs_dir -> {"at": monotonic, "error": str}
+
+
+def _revive_if_needed(s: Settings, warnings: list[str] | None = None) -> None:
+    """Start the worker if it is not alive. Never raises; a failure goes to `warnings`.
+    At most one attempt per data folder every REVIVE_COOLDOWN_SEC in this process."""
+    if worker.worker_alive(s):
+        return
+    key = os.path.normcase(str(s.jobs_dir))
+    with _revive_lock:
+        st = _revive_state.get(key)
+        now = time.monotonic()
+        if st and now - st["at"] < REVIVE_COOLDOWN_SEC:
+            if st.get("error") and warnings is not None:
+                warnings.append(st["error"])
+            return
+        st = {"at": now, "error": ""}
+        _revive_state[key] = st
+        try:
+            ensure_worker(s)
+            log.info("worker revived from a read path")
+        except StudioError as exc:
+            st["error"] = f"worker_unavailable: {exc.message} {exc.hint}".strip()
+            log.warning("worker revive failed: %s", exc)
+        except Exception as exc:  # noqa: BLE001 - a read must not fail because of the revive
+            st["error"] = f"worker_unavailable: 작업 워커를 시작하지 못했습니다({type(exc).__name__}: {exc}). " \
+                          "START_WORKER.bat을 실행하세요."
+            log.exception("worker revive crashed")
+    if st["error"] and warnings is not None:
+        warnings.append(st["error"])
+
+
+def revive_for_active_jobs(settings: Settings | None = None, warnings: list[str] | None = None) -> bool:
+    """Revive the worker if any job is queued or running. Returns True if there were active jobs."""
+    s = settings or load_settings()
+    c = counts(s)
+    if not any(c[k] for k in ACTIVE):
+        return False
+    _revive_if_needed(s, warnings)
+    return True
+
+
+def get(job_id: str, settings: Settings | None = None, warnings: list[str] | None = None) -> dict[str, Any]:
+    s = settings or load_settings()
+    job = model.load_job(job_id, s)
+    if job.get("status") in ACTIVE and not worker.worker_alive(s):
+        _revive_if_needed(s, warnings)
+        job = model.load_job(job_id, s)
+    return job
 
 
 def list_jobs(status: str = "", limit: int = 20, offset: int = 0,
-              settings: Settings | None = None) -> dict[str, Any]:
+              settings: Settings | None = None, warnings: list[str] | None = None) -> dict[str, Any]:
     s = settings or load_settings()
     if status and status not in model.STATUSES:
         raise StudioError("invalid_params", f"status는 {', '.join(model.STATUSES)} 중 하나여야 합니다: {status}")
     items = []
+    active = False
     for p in reversed(model.iter_job_files(s)):  # newest first (IDs start with a timestamp)
         try:
             job = read_json(p)
         except (OSError, ValueError):
             continue
+        active = active or job.get("status") in ACTIVE
         if status and job.get("status") != status:
             continue
         items.append({k: job.get(k) for k in ("id", "kind", "project_id", "status", "progress", "message",
                                               "created_at", "started_at", "finished_at")})
+    if active:
+        _revive_if_needed(s, warnings)
     return {"total": len(items), "offset": offset, "limit": limit, "jobs": items[offset:offset + limit]}
 
 
@@ -184,7 +244,8 @@ def cancel(job_id: str, settings: Settings | None = None) -> dict[str, Any]:
     return job
 
 
-def wait(job_id: str, timeout: float = 45.0, settings: Settings | None = None) -> dict[str, Any]:
+def wait(job_id: str, timeout: float = 45.0, settings: Settings | None = None,
+         warnings: list[str] | None = None) -> dict[str, Any]:
     s = settings or load_settings()
     try:
         timeout = float(timeout)
@@ -192,8 +253,21 @@ def wait(job_id: str, timeout: float = 45.0, settings: Settings | None = None) -
         raise StudioError("invalid_params", "timeout_sec는 숫자여야 합니다.") from None
     timeout = max(0.0, min(WAIT_MAX_SEC, timeout))
     deadline = time.monotonic() + timeout
+    next_check = time.monotonic()  # check the worker at the start, then every 10 seconds
+    seen: list[str] = []
     while True:
         job = model.load_job(job_id, s)
-        if job.get("status") in model.TERMINAL or time.monotonic() >= deadline:
-            return job
+        if job.get("status") in model.TERMINAL:
+            break
+        now = time.monotonic()
+        if now >= next_check:
+            next_check = now + WAIT_REVIVE_INTERVAL_SEC
+            if not worker.worker_alive(s):
+                _revive_if_needed(s, seen)
+                continue  # re-read: the new worker may already have updated the job
+        if time.monotonic() >= deadline:
+            break
         time.sleep(0.5)
+    if warnings is not None:
+        warnings.extend(w for w in dict.fromkeys(seen) if w not in warnings)
+    return job

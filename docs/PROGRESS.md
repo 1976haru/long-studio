@@ -19,10 +19,12 @@
 (형식: 날짜 / 요청 단계 / 바꿀 계약 / 이유 / 제안 / 처리 결과)
 
 - 2026-12-10 / S01 / CONTRACTS §4 JobContext / `.part` 출력처럼 workdir 밖 임시 파일을 워커 중단 시에도 지우려면 등록 수단이 필요 /
-  `ctx.register_temp(path) -> Path`(S01에 구현됨)를 §4 목록에 추가 / 미처리(CONTRACTS는 수정하지 않음. 이후 단계는 이미 사용 가능)
+  `ctx.register_temp(path) -> Path`(S01에 구현됨)를 §4 목록에 추가 / **승인·반영** (S01-fix1: CONTRACTS §4에
+  `ctx.register_temp`와 `registry.sleep_with_cancel(ctx, sec)` 추가)
 - 2026-12-10 / S01 / (설계) 워커 분리 실행 방식 / 공식 MCP Python SDK 클라이언트는 서버를 breakaway 금지 Job Object에 넣어
   지시문 방식(`CREATE_BREAKAWAY_FROM_JOB`)으로는 분리되지 않음(`attached`) / Codex·Claude Code도 같다면 WMI `Win32_Process.Create`
-  등 Job 밖에서 워커를 띄우는 방식 검토(지시문 범위 밖이라 구현 안 함) / 사용자 결정 대기
+  등 Job 밖에서 워커를 띄우는 방식 검토(지시문 범위 밖이라 구현 안 함) / **보류** — Codex/Claude Code 실측 후 결정,
+  WMI는 채택 안 함(보안 프로그램 차단 위험), attached면 작업 스케줄러 방식 검토
 
 ---
 
@@ -49,6 +51,7 @@
   - 공식 MCP Python SDK 클라이언트 조건에서는 워커가 분리되지 않음(`attached`). Codex·Claude Code 실제 값은 미확인 —
     연결 후 `studio_status.detached_mode`로 확인 필요. `attached`면 START_WORKER.bat을 먼저 켜 두면 됨(위 계약 변경 요청 참고).
   - 없음(CI 통과). 참고: Actions가 Node 20 지원 종료 경고를 냄(checkout@v4·setup-python@v5) — 동작에는 영향 없음.
+- S01-fix1 (2026-12-10, claude): 읽기 경로 워커 되살리기 + 유휴 종료 경쟁 수정 — 아래 "S01-fix1" 참고
 - 다음 단계에 알릴 것:
   - **mcp 2.x**: `FastMCP`는 `mcp.server.MCPServer`로 이름이 바뀜(`mcp.server.fastmcp`는 import 오류). 이미지 반환 타입은
     `from mcp.server.mcpserver import Image`. 동기 도구는 SDK가 스레드에서 실행함. dict 반환은 TextContent(JSON)로 감.
@@ -68,6 +71,30 @@
   1. `MCP_CONFIG.bat` → Codex `config.toml`에 붙여넣고 재시작 → "long_studio 도구로 studio_status 보여줘"
   2. `fonts\`에 Pretendard 등 폰트 넣기
   3. `studio_status`의 `detached_mode`가 `attached`면 앞으로 `START_WORKER.bat`을 먼저 켜 둘 것
+
+### S01-fix1 — 워커가 죽은 뒤 읽기만 하는 클라이언트에서 작업이 영원히 멈춤
+- 상태: 완료
+- 담당: claude
+- 배경: 독립 검증에서 재현 — 실행 중 워커 강제 종료 후 새 작업 없이 `queue.wait`만 호출하면 계속 `running`, 워커 없음.
+- 변경:
+  1. `queue.get` / `queue.wait`(시작 시 + 10초마다) / `queue.list_jobs` / `studio_status`가 queued·running 작업을 보는데
+     워커가 살아 있지 않으면 `ensure_worker()` 호출(새 워커가 running→interrupted 처리, queued 실행).
+     실패해도 도구는 `ok: true`, `warnings`에 `worker_unavailable: …` 안내. data 폴더별 5초 쿨다운(같은 프로세스).
+     (`job_status`·`list_jobs`·`wait_job`·`studio_status` 응답에 warnings 추가)
+  2. 유휴 종료: heartbeat 정지 → `worker.json` 먼저 삭제 → 대기열 한 번 더 확인 → 작업이 있으면 정보 파일을 다시 쓰고 실행 계속.
+     새로 뜬 워커가 종료 중인 워커의 잠금 해제를 기다리도록 잠금 재시도를 1초→4초로 늘림.
+  3. CONTRACTS §4에 `ctx.register_temp`, `registry.sleep_with_cancel` 반영. 계약 변경 요청 1번 승인·반영, 2번(WMI) 보류 기록.
+- 테스트(추가): `tests/test_s01_jobs_worker.py`
+  - (a) `test_worker_killed_then_wait_alone_recovers_interrupted` — 강제 종료 후 `queue.wait`만 → 12초 안에 interrupted
+  - (b) `test_second_job_finishes_after_worker_killed_using_wait_only` — 두 번째 작업에 wait만 반복 → done
+  - (c) `test_job_arriving_during_idle_exit_is_run` — 유휴 종료 중 worker.json 삭제 순간 작업 파일 생성(monkeypatch) → done
+  - `test_revive_failure_is_a_warning_with_cooldown` — ensure_worker 실패 시 도구는 성공 + warnings, 5초 안 재시도 없음
+  - 수정 전 코드로 (a)(b)(c)를 돌려 모두 실패함을 확인한 뒤 수정 코드에서 통과 확인.
+  - 기존 테스트 조정: 읽기가 워커를 되살리므로 "워커 없음" 상태를 보는 테스트는 `model.load_job`(원시 읽기) 또는
+    `no_revive` fixture 사용. `test_breakaway_refused_falls_back_to_attached`는 `ensure_worker` 직접 호출 대신 `queue.wait`만으로 복구 확인.
+- 테스트 결과: python -m pytest -q → 74 passed, 0 skipped, 0 failed (FFmpeg 없는 조건 모의: 59 passed, 15 skipped) · compileall OK · git diff --check OK
+- 다음 단계에 알릴 것: 작업 상태를 "워커 없이" 검사해야 하는 테스트는 `queue.get` 대신 `model.load_job`을 쓸 것
+  (queue.get/wait/list_jobs는 필요하면 워커를 띄움).
 
 <!--
 ### S0N — 제목

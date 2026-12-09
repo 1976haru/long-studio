@@ -286,9 +286,11 @@ def test_breakaway_refused_falls_back_to_attached(studio_env, tmp_path, monkeypa
     assert any("START_WORKER.bat" in w for w in state["warnings"])
     # the attached worker died with the client's job: the job is recovered as interrupted
     assert wait_until(lambda: not worker.worker_alive(studio_env.settings()), 15)
-    assert queue.get(state["long"])["status"] == "running"
-    queue.ensure_worker()
-    assert wait_until(lambda: queue.get(state["long"])["status"] == "interrupted", 15)
+    from studio.jobs import model
+
+    assert model.load_job(state["long"])["status"] == "running"
+    # a reopened client only reads: wait_job revives the worker, which marks the job interrupted
+    assert queue.wait(state["long"], 15)["status"] == "interrupted"
 
 
 @pytest.mark.windows

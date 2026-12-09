@@ -164,6 +164,9 @@ def handle_render(ctx: JobContext) -> dict:   # result 반환. 실패는 StudioE
   (`-progress pipe:1 -nostats` 자동 추가, 진행률·취소·로그 처리, Windows 콘솔창 숨김, 실패 시 `ffmpeg_failed`)
   `FfmpegRun`: `returncode`, `stderr_lines: list[str]`(전체), `elapsed: float`
 - `ctx.add_output(type: str, path: Path)` — result와 project.outputs에 함께 기록
+- `ctx.register_temp(path: Path) -> Path` — workdir 밖 임시 파일(예: `<out>.part.mp4`) 등록. 실패·취소·워커 중단(interrupted) 때
+  워커가 자동 삭제. 등록한 경로를 그대로 돌려줌
+- `registry.sleep_with_cancel(ctx, seconds: float)` — 0.5초 단위로 취소를 확인하며 대기(취소면 `Cancelled`)
 
 ---
 

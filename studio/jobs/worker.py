@@ -276,18 +276,43 @@ class Worker:
         self.current_job: str | None = None
         self._stop_event = threading.Event()
         self._jobs_lock = threading.Lock()
+        self._info_lock = threading.Lock()
+        self._info_paused = False
         self._finished_ids: set[str] = set()
 
     # heartbeat ---------------------------------------------------------
     def _write_info(self) -> None:
-        write_json_atomic(info_path(self.s), {
-            "pid": os.getpid(),
-            "started_at": self.started_at,
-            "heartbeat_at": model.now_iso(),
-            "version": __version__,
-            "current_job": self.current_job,
-            "detached_mode": self.detached_mode,
-        })
+        with self._info_lock:
+            if self._info_paused:  # idle exit in progress: worker.json stays deleted
+                return
+            write_json_atomic(info_path(self.s), {
+                "pid": os.getpid(),
+                "started_at": self.started_at,
+                "heartbeat_at": model.now_iso(),
+                "version": __version__,
+                "current_job": self.current_job,
+                "detached_mode": self.detached_mode,
+            })
+
+    def _begin_idle_exit(self) -> dict[str, Any] | None:
+        """Idle exit without losing a job enqueued at the same moment.
+
+        worker.json is deleted *first*, so an `enqueue` from now on sees no live worker and
+        starts a new one (which waits for our lock). Then the queue is checked once more: a
+        job that arrived just before the delete is taken by us and the worker keeps running.
+        """
+        with self._info_lock:
+            self._info_paused = True
+            _unlink(info_path(self.s))
+        with self._jobs_lock:
+            job = self._next_job()
+        if job is None:
+            return None
+        log.info("job %s arrived during idle exit; continuing", job["id"])
+        with self._info_lock:
+            self._info_paused = False
+        self._write_info()
+        return job
 
     def _heartbeat_loop(self) -> None:
         while not self._stop_event.wait(HEARTBEAT_SEC):
@@ -433,11 +458,12 @@ class Worker:
             return {"now": False}
 
     def run(self) -> int:
-        # A few quick retries: queue.cancel() may hold the lock for a few milliseconds.
-        for attempt in range(5):
+        # Retries: queue.cancel() may hold the lock for a few milliseconds, and a worker that is
+        # finishing its idle exit releases it within a second or two (see _begin_idle_exit).
+        for attempt in range(20):
             if self.lock.acquire():
                 break
-            if attempt == 4:
+            if attempt == 19:
                 log.info("another worker holds the lock; exiting")
                 return 0
             time.sleep(0.2)
@@ -457,15 +483,19 @@ class Worker:
                 with self._jobs_lock:
                     job = self._next_job()
                 if job is None:
-                    if time.monotonic() - idle_since > IDLE_EXIT_SEC:
+                    if time.monotonic() - idle_since <= IDLE_EXIT_SEC:
+                        time.sleep(0.5)
+                        continue
+                    job = self._begin_idle_exit()
+                    if job is None:
                         log.info("idle for %.0fs; exiting", IDLE_EXIT_SEC)
                         break
-                    time.sleep(0.5)
-                    continue
                 self.run_job(job)
                 idle_since = time.monotonic()
             return 0
         finally:
+            with self._info_lock:
+                self._info_paused = True
             self._stop_event.set()
             if hb:
                 hb.join(timeout=3)

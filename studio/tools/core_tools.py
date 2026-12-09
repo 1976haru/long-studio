@@ -38,6 +38,10 @@ def studio_status() -> dict:
                        "version": ff.ffmpeg_version(pair[0]), "nvenc": ff.detect_nvenc(s)})
     else:
         warnings.append("FFmpeg를 찾지 못했습니다. winget install Gyan.FFmpeg 후 다시 확인하세요.")
+    # Active jobs but no worker (client restarted after a crash, idle race...): start one now.
+    revive_warnings: list[str] = []
+    queue.revive_for_active_jobs(s, revive_warnings)
+    warnings.extend(revive_warnings)
     wk = worker.status(s)
     if wk.get("warning"):
         warnings.append(wk["warning"])
@@ -207,15 +211,25 @@ def update_project(project_id: str, name: str | None = None, kind: str | None = 
 
 
 # ------------------------------------------------------------------ jobs
+def _with_warnings(resp: dict, warnings: list[str]) -> dict:
+    if warnings:
+        resp["warnings"] = warnings
+    return resp
+
+
 @tool_safe
 def job_status(job_id: str) -> dict:
-    return {"ok": True, "job": queue.get(job_id)}
+    warnings: list[str] = []
+    job = queue.get(job_id, warnings=warnings)
+    return _with_warnings({"ok": True, "job": job}, warnings)
 
 
 @tool_safe
 def list_jobs(status: str = "", limit: int = 20) -> dict:
     _, n = _page(0, limit, 100)
-    return {"ok": True, **queue.list_jobs(status, n)}
+    warnings: list[str] = []
+    res = queue.list_jobs(status, n, warnings=warnings)
+    return _with_warnings({"ok": True, **res}, warnings)
 
 
 @tool_safe
@@ -233,8 +247,10 @@ def cancel_job(job_id: str) -> dict:
 
 @tool_safe
 def wait_job(job_id: str, timeout_sec: float = 45) -> dict:
-    job = queue.wait(job_id, timeout_sec)
-    return {"ok": True, "finished": job.get("status") in ("done", "failed", "cancelled", "interrupted"), "job": job}
+    warnings: list[str] = []
+    job = queue.wait(job_id, timeout_sec, warnings=warnings)
+    return _with_warnings({"ok": True, "finished": job.get("status") in ("done", "failed", "cancelled", "interrupted"),
+                           "job": job}, warnings)
 
 
 @tool_safe
