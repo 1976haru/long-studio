@@ -1,0 +1,26 @@
+# Line endings are fixed here so Windows (Codex / Claude Code) and Linux CI agree.
+# Batch files must be CRLF for cmd.exe; every other text file is LF.
+* text=auto eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Binary files: never touch.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.ico binary
+*.ttf binary
+*.otf binary
+*.ttc binary
+*.otc binary
+*.woff binary
+*.woff2 binary
+*.mp4 binary
+*.mov binary
+*.mkv binary
+*.mp3 binary
+*.wav binary
+*.zip binary
+*.exe binary
+*.dll binary

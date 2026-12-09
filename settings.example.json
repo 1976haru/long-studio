@@ -1,0 +1,25 @@
+{
+  "schema": "settings.v1",
+  "data_root": "",
+  "exports_root": "",
+  "input_roots": [],
+  "ffmpeg_path": "",
+  "font_dirs": [],
+  "include_system_fonts": true,
+  "encoder": "auto",
+  "prevent_sleep": true,
+  "long_repo_path": "",
+  "shorts_repo_path": "",
+  "shorts_python": "",
+  "stt": {
+    "model": "large-v3",
+    "device": "auto",
+    "compute_type": "auto",
+    "cpu_fallback_model": "medium"
+  },
+  "capcut": {
+    "drafts_root": "",
+    "draft_write_enabled": false,
+    "verified_app_version": ""
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "schema": "thumbnail_template.v1",
+  "name": "playlist_cafe",
+  "description": "Mood playlist: photo background, thin Noto Serif KR phrase in the left third, small brand line at the bottom",
+  "canvas": [1280, 720],
+  "background": {"fit": "cover", "blur": 0, "darken": 0.12, "focus": [0.6, 0.5]},
+  "scrim": {"type": "left", "opacity": 0.35, "color": "#1A1410"},
+  "safe_area": {"avoid_bottom_right": [0.18, 0.14]},
+  "blocks": [
+    {"role": "title", "box": [72, 160, 380, 360], "font": "Noto Serif KR", "weight": "Light",
+     "size_max": 64, "size_min": 32, "color": "#FFF8EE", "accent_color": "#F3D9A4",
+     "shadow": {"offset": [0, 2], "blur": 8, "color": "#00000066"},
+     "align": "left", "valign": "middle", "line_spacing": 1.35, "max_lines": 4, "auto_color": false},
+    {"role": "subtitle", "box": [72, 540, 380, 44], "font": "Noto Serif KR", "weight": "Regular",
+     "size_max": 26, "size_min": 18, "color": "#F3E9DA", "align": "left", "valign": "top", "max_lines": 1},
+    {"role": "badge", "box": [72, 640, 420, 36], "font": "Noto Serif KR", "weight": "Regular",
+     "size_max": 20, "size_min": 16, "color": "#F3E9DACC", "align": "left"}
+  ],
+  "variants": [
+    {"name": "B", "overrides": {"scrim.type": "bottom", "scrim.opacity": 0.45}},
+    {"name": "C", "overrides": {"background.blur": 6, "scrim.type": "none", "background.darken": 0.3}}
+  ]
+}

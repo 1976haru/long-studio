@@ -1,0 +1,38 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  ubuntu:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install FFmpeg and CJK fonts
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-noto-cjk
+      - name: Install packages
+        run: python -m pip install -r requirements.txt -r requirements-dev.txt
+      - name: pytest
+        run: python -m pytest -q
+      - name: compileall
+        run: python -m compileall -q studio tests
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install packages
+        run: python -m pip install -r requirements.txt -r requirements-dev.txt
+      - name: pytest (no FFmpeg; ffmpeg tests are skipped)
+        env:
+          LONG_STUDIO_TEST_NO_FFMPEG: "1"
+        run: python -m pytest -q
+      - name: compileall
+        run: python -m compileall -q studio tests

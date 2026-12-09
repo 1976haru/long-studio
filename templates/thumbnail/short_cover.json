@@ -1,0 +1,23 @@
+{
+  "schema": "thumbnail_template.v1",
+  "name": "short_cover",
+  "description": "Vertical 1080x1920 cover: big phrase in the top third, small line under it",
+  "canvas": [1080, 1920],
+  "background": {"fit": "cover", "blur": 0, "darken": 0.0, "focus": [0.5, 0.55]},
+  "scrim": {"type": "top", "opacity": 0.6, "color": "#000000"},
+  "safe_area": {"avoid_bottom_right": [0.0, 0.0], "avoid_bottom": 0.18},
+  "blocks": [
+    {"role": "badge", "box": [80, 150, 420, 72], "font": "Pretendard", "weight": "Bold",
+     "size_max": 40, "size_min": 28, "color": "#FFFFFF", "fill": "#E53935", "padding": [18, 10], "align": "left"},
+    {"role": "title", "box": [80, 250, 920, 380], "font": "Pretendard", "weight": "Black",
+     "size_max": 140, "size_min": 64, "color": "#FFFFFF", "accent_color": "#FFE27A",
+     "stroke": {"width": 8, "color": "#000000"}, "shadow": {"offset": [0, 8], "blur": 16, "color": "#00000099"},
+     "align": "center", "valign": "middle", "line_spacing": 1.1, "max_lines": 3, "auto_color": false},
+    {"role": "subtitle", "box": [80, 650, 920, 110], "font": "Pretendard", "weight": "SemiBold",
+     "size_max": 56, "size_min": 34, "color": "#FFFFFF", "align": "center", "valign": "top", "max_lines": 2}
+  ],
+  "variants": [
+    {"name": "B", "overrides": {"blocks.title.color": "#FFE27A", "blocks.title.accent_color": "#FFFFFF"}},
+    {"name": "C", "overrides": {"scrim.type": "none", "background.darken": 0.35, "blocks.title.stroke.width": 12}}
+  ]
+}

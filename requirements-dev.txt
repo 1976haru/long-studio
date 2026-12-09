@@ -1,0 +1,3 @@
+# Test dependencies (pinned to the versions verified in S01).
+pytest==9.2.0
+pytest-timeout==2.4.0

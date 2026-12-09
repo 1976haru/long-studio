@@ -1,0 +1,23 @@
+{
+  "schema": "thumbnail_template.v1",
+  "name": "lesson_basic",
+  "description": "Korean lesson: big phrase left, English line, face frame right",
+  "canvas": [1280, 720],
+  "background": {"fit": "cover", "blur": 0, "darken": 0.0, "focus": [0.7, 0.5]},
+  "scrim": {"type": "left", "opacity": 0.55, "color": "#000000"},
+  "safe_area": {"avoid_bottom_right": [0.18, 0.14]},
+  "blocks": [
+    {"role": "title", "box": [64, 110, 720, 380], "font": "Pretendard", "weight": "Black",
+     "size_max": 118, "size_min": 56, "color": "#FFFFFF", "accent_color": "#FFE27A",
+     "stroke": {"width": 6, "color": "#000000"}, "shadow": {"offset": [0, 6], "blur": 12, "color": "#00000099"},
+     "align": "left", "valign": "middle", "line_spacing": 1.1, "max_lines": 3, "auto_color": false},
+    {"role": "subtitle", "box": [64, 500, 720, 90], "font": "Pretendard", "weight": "SemiBold",
+     "size_max": 44, "size_min": 28, "color": "#FFFFFF", "align": "left", "valign": "top", "max_lines": 2},
+    {"role": "badge", "box": [64, 48, 300, 56], "font": "Pretendard", "weight": "Bold",
+     "size_max": 30, "size_min": 22, "color": "#FFFFFF", "fill": "#E53935", "padding": [14, 8], "align": "left"}
+  ],
+  "variants": [
+    {"name": "B", "overrides": {"scrim.type": "bottom", "blocks.title.color": "#FFE27A", "blocks.title.accent_color": "#FFFFFF"}},
+    {"name": "C", "overrides": {"background.darken": 0.35, "scrim.type": "none", "blocks.title.stroke.width": 10}}
+  ]
+}

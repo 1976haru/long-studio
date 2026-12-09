@@ -1,0 +1,2 @@
+# Speech-to-text dependencies. S04 fills this file (faster-whisper etc.).
+# Install with INSTALL_STT.bat.

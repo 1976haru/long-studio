@@ -1,0 +1,23 @@
+{
+  "schema": "subtitle_style.v1",
+  "name": "short_vertical_ko_en",
+  "description": "Vertical 1080x1920 short: large Korean + English, placed about 25% above the bottom edge",
+  "ref_height": 1920,
+  "lines": {
+    "ko":    {"font": "Pretendard", "weight": "ExtraBold", "size": 84, "color": "#FFFFFF",
+              "outline": 6, "outline_color": "#000000", "shadow": 2, "shadow_color": "#00000080"},
+    "roman": {"font": "Pretendard", "weight": "Regular", "italic": true, "size": 48, "color": "#CFE8FF",
+              "outline": 4, "outline_color": "#000000", "shadow": 0},
+    "en":    {"font": "Pretendard", "weight": "SemiBold", "size": 58, "color": "#FFE27A",
+              "outline": 5, "outline_color": "#000000", "shadow": 0},
+    "*":     {"font": "Noto Sans JP", "weight": "Medium", "size": 58, "color": "#FFFFFF",
+              "outline": 5, "outline_color": "#000000", "shadow": 0}
+  },
+  "dialogue": {"align": "bottom", "margin_v": 480, "margin_h": 72, "max_lines_per_language": 2,
+               "box": {"enabled": false, "color": "#000000", "opacity": 0.5, "padding": 20}},
+  "key":  {"align": "top", "margin_v": 260, "margin_h": 72, "font": "Pretendard", "weight": "ExtraBold",
+           "size": 72, "color": "#111111", "sub_size": 46,
+           "box": {"enabled": true, "color": "#FFE27A", "opacity": 1.0, "padding": 26}},
+  "note": {"align": "top", "margin_v": 260, "margin_h": 72, "font": "Pretendard", "weight": "Medium",
+           "size": 48, "color": "#FFFFFF", "box": {"enabled": true, "color": "#000000", "opacity": 0.55, "padding": 18}}
+}

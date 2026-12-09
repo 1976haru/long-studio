@@ -1,0 +1,1 @@
+# CapCut draft dependencies. S07 fills this file (optional path, feature flag).

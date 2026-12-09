@@ -1,0 +1,4 @@
+# Runtime dependencies (pinned to the versions verified in S01).
+mcp==2.3.0
+pillow==13.0.0
+fonttools==4.69.1
