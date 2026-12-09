@@ -11,7 +11,7 @@
 | S03 자막·렌더 | 완료 | claude | 2106444 | 119 / 0 / 0 |
 | S04 음성인식 | 대기 | | | |
 | S05 컷 편집 | 대기 | | | |
-| S06 기존 엔진 | 대기 | | | |
+| S06 기존 엔진 | 완료 | claude | (git log `[S06]`) | 155 / 2 / 0 |
 | S07 CapCut | 대기 | | | |
 | S08 통합·v1.0 | 대기 | | | |
 
@@ -100,7 +100,7 @@
 ### S02 — 썸네일: 템플릿 · 한글/일본어 조판 · 자동 축소 · 강조색 · 프레임 후보
 - 상태: 완료 (사용자 확인 대기 1건 — 아래)
 - 담당: claude (권장 담당은 Codex였으나 묶음 A 지시로 수행)
-- 커밋: (git log `[S02]`)
+- 커밋: d28db24 · GitHub Actions run 48396816561 success
 - 테스트: python -m pytest -q → 139 passed, 0 skipped, 0 failed (FFmpeg 없는 조건 모의: 109 passed, 30 skipped)
   · compileall OK · git diff --check OK
 - 통과 기준 증거:
@@ -156,6 +156,36 @@
   - 미리보기용 프레임 추출 시 시간 보정은 `studio.render.burn.aligned_filter(start)` 사용.
   - 폰트 검사 실패는 `burn.raise_on_font_problems(fontcheck.verify_fonts(stderr_lines, faces))`.
   - 자막 문서 쓰기는 `model.modify_doc`(프로젝트 잠금 안에서 읽고-고치고-쓰기).
+
+### S06 — 기존 엔진 연결: long(플레이리스트 무재인코딩) · shorts(숏츠 CLI)
+- 상태: 완료 (사용자 확인 대기 1건 — 사용자 PC 실제 저장소 실측)
+- 담당: claude
+- 커밋: (git log `[S06]`)
+- 테스트: python -m pytest -q → 155 passed, 2 skipped(실제 엔진 opt-in: LONG_REPO_PATH/SHORTS_REPO_PATH 없음), 0 failed
+  · compileall OK · git diff --check OK · 실제 엔진 clone으로 `-k real` 2 passed
+- 통과 기준 증거:
+  1. pytest 전체 통과 — 위 수치. `tests/test_s06_engines.py` 16개(가짜 long core·가짜 shorts_cli, `tests/fixtures/s06/`)
+  2. `docs/evidence/S06.md`: 공개 저장소 읽기 전용 clone(long cbbcf18 / shorts 4e97303 v0.8.0)으로 실측 —
+     SET 2×3회차 예상 225.000 s / 실제 225.021 s, long 검증 `stream_copy_verified`; make_short 45.021 s, SNS 검증 통과
+     (High 4.1, 1080x1920, 30fps, BT.709, AAC 48k 2ch)
+  3. 실측 후 두 clone `git status --porcelain` 빈 출력
+- 구현 메모:
+  - `studio/engines/long_bridge.py`: 매번 `spec_from_file_location("long_core", <long>/app/core.py)`로 새로 읽고
+    `inspect.signature`로 9개 함수 인자 이름(+`run_concat_copy` 키워드 전용)과 5개 클래스를 확인. 다르면 `engine_failed`
+    "long 저장소 버전이 바뀌었습니다(달라진 함수: …)". VERSION·커밋은 `.git/HEAD`(ref·packed-refs)에서 읽음(git 명령 없음).
+    취소는 0.5초 감시 스레드가 `threading.Event`를 세움. 출력 이름은 long 기본 이름 + `unique_path`(long은 기존 파일 거부).
+  - `studio/engines/shorts_bridge.py`: `[shorts_python, shorts_cli.py, cmd]`, cwd=shorts 저장소, stdin PIPE 유지, stdout JSON Lines,
+    stderr는 작업 로그. 작업 시작 시 `version`으로 engine/job_schema 확인. 취소 = `cancel\n` → 10초 대기 → 강제 종료.
+    오류 코드: invalid_job→invalid_params, input_not_found→input_not_found, cancelled→cancelled, 그 밖→engine_failed
+    (메시지에 `[shorts:<원래 코드>]`). JSON 아닌 stdout 줄은 무시하고 결과에 `contract_warnings`로 남김.
+  - `shorts_python`이 비면 `<shorts>/.venv/Scripts/python.exe` → 없으면 Long Studio의 Python(이 경우 numpy 등이 없어 실패할 수 있음).
+  - 작업 kind: `playlist`, `shorts_highlights`, `short`, `shorts_batch`. 출력은 exports 날짜 폴더(batch는 그 아래 `shorts/`).
+  - `use_nvenc=null` → settings `encoder`(auto면 NVENC 감지 결과).
+  - `studio_status`의 엔진 항목: long은 계약까지 확인, shorts는 빠른 응답을 위해 파일 존재만(계약은 작업 시작 때).
+- 남은 문제: shorts 작업은 엔진 내부 FFmpeg가 돌므로 Long Studio 워커가 FFmpeg 1개 규칙을 지키려면 엔진 작업도 같은 큐에서
+  순차 실행됨(현재 그렇게 동작). shorts 엔진 프로세스는 `ffmpeg._assign_to_job`(내부 함수)으로 워커 Job Object에 묶음.
+- 다음 단계에 알릴 것: 엔진 결과의 `engine` 필드(version·commit)로 어떤 엔진 버전이 만들었는지 추적 가능.
+- 사용자 확인 대기: 사용자 PC 실제 저장소 경로를 SETTINGS.bat에 넣고 같은 실측(evidence S06 끝 참고)
 
 <!--
 ### S0N — 제목
