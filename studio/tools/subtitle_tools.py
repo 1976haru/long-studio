@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 from pathlib import Path
 from typing import Any
@@ -13,6 +14,7 @@ from ..settings import load_settings
 from ..subtitles import model
 
 MAX_PAGE = 60
+MAX_PAGE_BYTES = 20_000
 MAX_ISSUES = 100
 IMPORT_MODES = ("replace", "merge_by_time")
 MERGE_OVERLAP = 0.5
@@ -50,15 +52,26 @@ def get_segments(project_id: str, offset: int = 0, limit: int = 40, langs: list[
     doc = model.load_doc(project_id)
     segs = doc.get("segments") or []
     page = []
-    for s in segs[o:o + n]:
+    result = {"ok": True, "project_id": project_id, "revision": doc.get("revision", 0),
+              "edited": doc.get("edited", False), "total": len(segs), "offset": o,
+              "next_offset": None, "segments": page}
+    for index, s in enumerate(segs[o:o + n], start=o):
         text = s.get("text") or {}
         if want:
             text = {k: v for k, v in text.items() if k in want}
         page.append({"id": s["id"], "start": s["start"], "end": s["end"], "kind": s.get("kind", "dialogue"),
                      "text": text})
-    nxt = o + n if o + n < len(segs) else None
-    return {"ok": True, "project_id": project_id, "revision": doc.get("revision", 0), "edited": doc.get("edited", False),
-            "total": len(segs), "offset": o, "next_offset": nxt, "segments": page}
+        result["next_offset"] = index + 1 if index + 1 < len(segs) else None
+        # MCP's textual JSON is indented. Advance only past cues that fit on the wire.
+        if len(json.dumps(result, ensure_ascii=False, indent=2).encode("utf-8")) <= MAX_PAGE_BYTES:
+            continue
+        if len(page) == 1:
+            raise StudioError("text_too_long", f"자막 {s['id']}의 텍스트가 한 응답에 담기에는 너무 깁니다.",
+                              "langs로 언어를 나눠 조회하세요. 한 언어도 너무 길면 자막을 나누세요.")
+        page.pop()
+        result["next_offset"] = index
+        break
+    return result
 
 
 # ------------------------------------------------------------------ editing

@@ -38,7 +38,9 @@ def test_required_files_exist():
 def test_version_matches_package():
     import studio
 
-    assert (REPO / "VERSION").read_text(encoding="utf-8").strip() == "0.1.0" == studio.__version__
+    version = (REPO / "VERSION").read_text(encoding="utf-8").strip()
+    assert re.fullmatch(r"\d+\.\d+\.\d+", version), version
+    assert studio.__version__ == version
 
 
 def test_empty_tool_modules_register_nothing():

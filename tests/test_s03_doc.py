@@ -117,6 +117,36 @@ def test_400_segments_pages_under_20kb(proj):
     assert pages == 10
 
 
+def test_long_multilingual_segments_keep_the_page_cursor_aligned(proj):
+    pid = proj["id"]
+    text = {"ko": "한국어로 천천히 말해 주세요. " * 5,
+            "roman": "Hangugeoro cheoncheonhi malhae juseyo. " * 5,
+            "en": "Please say the sentence slowly in Korean. " * 5}
+    stored = st.add_segments(pid, [{"start": i, "end": i + 0.8, "text": text} for i in range(90)])
+    ids = []
+    offset = 0
+    while offset is not None:
+        page = st.get_segments(pid, offset, 40)
+        assert 0 < len(page["segments"]) <= 40
+        assert len(json.dumps(page, ensure_ascii=False, indent=2).encode("utf-8")) <= 20_000
+        assert "truncated" not in page
+        ids.extend(cue["id"] for cue in page["segments"])
+        offset = page["next_offset"]
+    assert ids == stored["added"]
+
+
+def test_single_oversized_segment_can_be_read_by_language(proj):
+    pid = proj["id"]
+    cue = _seg(1, 3, ko="가" * 4_000, en="a" * 12_000)
+    assert st.add_segments(pid, [cue])["ok"]
+    all_languages = st.get_segments(pid)
+    assert all_languages["code"] == "text_too_long"
+    for language, text in cue["text"].items():
+        page = st.get_segments(pid, langs=[language])
+        assert page["segments"][0]["text"] == {language: text}
+        assert page["next_offset"] is None
+
+
 def test_import_replace_and_merge_by_time(studio_env, proj):
     pid = proj["id"]
     ko = studio_env.inbox / "강의 자막 (ko).srt"

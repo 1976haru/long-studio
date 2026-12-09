@@ -79,6 +79,8 @@ def test_mcp_initialize_list_and_status(studio_env, tmp_path):
     names, tools, status, templates, outside, bad = out["result"]
     assert out["init_sec"] < 5.0, out["init_sec"]
     assert out["init"].server_info.name == "long_studio"
+    expected_version = (REPO / "VERSION").read_text(encoding="utf-8").strip()
+    assert out["init"].server_info.version == expected_version
     assert "wait_job" in (out["init"].instructions or "")
     missing = [n for n in S01_TOOLS if n not in names]
     assert not missing, missing
@@ -87,7 +89,7 @@ def test_mcp_initialize_list_and_status(studio_env, tmp_path):
             assert t.description and "Example" in t.description
     create = next(t for t in tools.tools if t.name == "create_project")
     assert create.input_schema["properties"]["subtitle_languages"]["default"] == ["ko", "en"]
-    assert status["ok"] is True and status["version"] == "0.1.0"
+    assert status["ok"] is True and status["version"] == expected_version
     assert "core" in status["implemented"]
     assert status["data_root"] == studio_env.data.resolve().as_posix()
     assert status["modules"]["core"]["stage"] == "S01"

@@ -296,27 +296,38 @@ def test_500_segments_paged_write_and_read(studio_env, client):
     async def scenario():
         async with connect() as (_, call):
             pid = (await call("create_project", source_path=str(media), name="500 구간"))["project"]["id"]
-            sample = {"ko": "천천히 말해 주세요. 천천히 말해 주세요.",
-                      "en": "Please speak slowly while you practice this expression today."}
+            sample = {"ko": " ".join(["천천히 말해 주세요."] * 5),
+                      "roman": " ".join(["Cheoncheonhi malhae juseyo."] * 5),
+                      "en": " ".join(["Please speak slowly while you practice this expression today."] * 5)}
             for base in range(0, 500, 40):
                 await call("add_segments", project_id=pid, segments=[
                     {"start": i, "end": i+.8, "text": sample} for i in range(base, min(base+40, 500))])
             expected = []
             offset = 0
+            short_page_seen = False
             while offset is not None:
                 page = await call("get_segments", project_id=pid, offset=offset, limit=40)
                 assert page["total"] == 500
+                assert "truncated" not in page
+                next_offset = page["next_offset"]
+                if next_offset is not None:
+                    assert next_offset == offset + len(page["segments"]) > offset
+                    short_page_seen |= len(page["segments"]) < 40
                 updates = [{"id": cue["id"], "text": {"en": f"Updated {cue['id']}. " + sample["en"]}}
                            for cue in page["segments"]]
                 assert (await call("update_segments", project_id=pid, updates=updates))["updated"] == len(updates)
                 expected.extend(updates)
-                offset = page["next_offset"]
+                offset = next_offset
+            assert short_page_seen
             assert len(expected) == 500 and len({cue["id"] for cue in expected}) == 500
-            for start in range(0, 500, 40):
-                page = await call("get_segments", project_id=pid, offset=start, limit=40)
-                assert [{**cue["text"], "id": cue["id"]} for cue in page["segments"]] == [
-                    {"ko": sample["ko"], "en": update["text"]["en"], "id": update["id"]}
-                    for update in expected[start:start+40]]
+            reread = []
+            offset = 0
+            while offset is not None:
+                page = await call("get_segments", project_id=pid, offset=offset, limit=40)
+                reread.extend({**cue["text"], "id": cue["id"]} for cue in page["segments"])
+                offset = page["next_offset"]
+            assert reread == [{**sample, "en": update["text"]["en"], "id": update["id"]}
+                              for update in expected]
 
     anyio.run(scenario)
 
