@@ -6,7 +6,7 @@
 ## 요약표
 | 단계 | 상태 | 담당 | 마지막 커밋 | 테스트(통과/skip/실패) |
 |---|---|---|---|---|
-| S01 뼈대 | 완료 | claude | e474588 (+ 문서 커밋) | 71 / 0 / 0 |
+| S01 뼈대 | 완료 | claude | e474588 외 (git log `[S01]`) | 71 / 0 / 0 |
 | S02 썸네일 | 대기 | | | |
 | S03 자막·렌더 | 대기 | | | |
 | S04 음성인식 | 대기 | | | |
@@ -31,9 +31,10 @@
 ### S01 — 뼈대: 설정 · 경로 정책 · 폰트 색인 · 프로젝트 · 작업 큐 · 워커 · MCP 서버
 - 상태: 완료
 - 담당: claude
-- 커밋: e474588 (코드), 이후 문서 커밋(evidence·PROGRESS)
+- 커밋: e474588 (코드), b50d398 (evidence·PROGRESS), 74e3610: 워커 CLI 비한국어 로캘 출력 수정(Windows CI에서 발견)
 - 테스트: python -m pytest -q → 71 passed, 0 skipped, 0 failed (FFmpeg 없는 조건 모의: 57 passed, 14 skipped)
   · compileall OK · git diff --check OK
+  · GitHub Actions run 48381272048: ubuntu(FFmpeg·Noto CJK) 66 passed / 5 skipped(windows 전용), windows(FFmpeg 없음) 57 passed / 14 skipped
 - 통과 기준 증거:
   - 기준 1 깨끗한 설치 → docs/evidence/S01.md#기준-1 (이 경로 재설치 + 한글·공백·괄호 경로 클론, selfcheck 20/20 OK)
   - 기준 2 pytest → 위 수치, docs/evidence/S01.md#기준-2
@@ -47,7 +48,7 @@
 - 남은 문제:
   - 공식 MCP Python SDK 클라이언트 조건에서는 워커가 분리되지 않음(`attached`). Codex·Claude Code 실제 값은 미확인 —
     연결 후 `studio_status.detached_mode`로 확인 필요. `attached`면 START_WORKER.bat을 먼저 켜 두면 됨(위 계약 변경 요청 참고).
-  - GitHub Actions CI는 push 후 결과 확인(아래 "다음 단계에 알릴 것" 마지막 줄).
+  - 없음(CI 통과). 참고: Actions가 Node 20 지원 종료 경고를 냄(checkout@v4·setup-python@v5) — 동작에는 영향 없음.
 - 다음 단계에 알릴 것:
   - **mcp 2.x**: `FastMCP`는 `mcp.server.MCPServer`로 이름이 바뀜(`mcp.server.fastmcp`는 import 오류). 이미지 반환 타입은
     `from mcp.server.mcpserver import Image`. 동기 도구는 SDK가 스레드에서 실행함. dict 반환은 TextContent(JSON)로 감.
