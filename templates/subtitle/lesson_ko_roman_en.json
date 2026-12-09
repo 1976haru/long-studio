@@ -13,7 +13,7 @@
     "*":     {"font": "Noto Sans JP", "weight": "Medium", "size": 40, "color": "#FFFFFF",
               "outline": 3, "outline_color": "#000000", "shadow": 0}
   },
-  "dialogue": {"align": "bottom", "margin_v": 48, "margin_h": 96, "max_lines_per_language": 2,
+  "dialogue": {"align": "bottom", "margin_v": 84, "margin_h": 96, "max_lines_per_language": 2,
                "box": {"enabled": false, "color": "#000000", "opacity": 0.5, "padding": 16}},
   "key":  {"align": "top", "margin_v": 48, "margin_h": 96, "font": "Pretendard", "weight": "ExtraBold",
            "size": 54, "color": "#111111", "sub_size": 34,

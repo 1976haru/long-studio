@@ -48,9 +48,14 @@ def test_empty_tool_modules_register_nothing():
         def tool(self, *a, **k):
             raise AssertionError("later-stage module registered a tool in S01")
 
-    for name, mod in tools.MODULES.items():
-        if name != "core":
-            mod.register(Fake())
+    # Modules a later stage has not filled yet (still the S01 stub) must register nothing.
+    # (S03 note: filled modules such as subtitle/render are excluded by this stub check.)
+    import inspect
+
+    stubs = [mod for name, mod in tools.MODULES.items()
+             if name != "core" and "Intentionally empty in S01" in inspect.getsource(mod)]
+    for mod in stubs:
+        mod.register(Fake())
 
 
 @pytest.mark.parametrize("bat", sorted(p.name for p in REPO.glob("*.bat")))

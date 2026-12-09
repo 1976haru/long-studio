@@ -8,7 +8,7 @@
 |---|---|---|---|---|
 | S01 뼈대 | 완료 | claude | e474588 외 (git log `[S01]`) | 71 / 0 / 0 |
 | S02 썸네일 | 대기 | | | |
-| S03 자막·렌더 | 대기 | | | |
+| S03 자막·렌더 | 완료 | claude | (git log `[S03]`) | 119 / 0 / 0 |
 | S04 음성인식 | 대기 | | | |
 | S05 컷 편집 | 대기 | | | |
 | S06 기존 엔진 | 대기 | | | |
@@ -96,6 +96,44 @@
   · 커밋 0ea96a4, GitHub Actions run 48384197116: ubuntu 69 passed / 5 skipped, windows(FFmpeg 없음) 59 passed / 15 skipped
 - 다음 단계에 알릴 것: 작업 상태를 "워커 없이" 검사해야 하는 테스트는 `queue.get` 대신 `model.load_job`을 쓸 것
   (queue.get/wait/list_jobs는 필요하면 워커를 띄움).
+
+### S03 — 자막 문서 · ASS/SRT · 폰트 적용 검증 · 미리보기 · 자막 입혀 렌더
+- 상태: 완료 (사용자 확인 대기 2건 — 아래)
+- 담당: claude
+- 커밋: (git log `[S03]`)
+- 테스트: python -m pytest -q → 119 passed, 0 skipped, 0 failed (FFmpeg 없는 조건 모의: 90 passed, 29 skipped)
+  · compileall OK · git diff --check OK
+- 통과 기준 증거:
+  1. pytest 전체 통과 — 위 수치. S03 테스트: `tests/test_s03_doc.py`(문서·400구간 20KB·가져오기), `test_s03_srt.py`,
+     `test_s03_ass.py`(색·비례·전각·줄 순서·시간·넘침·글리프·상자 색 실측), `test_s03_fontcheck.py`(실제 로그 fixture 파서 +
+     FFmpeg 정상/`font_fallback`/`glyph_missing`), `test_s03_render.py`(싱크: preview_frames·render_preview_clip(44)·보정 없는 대조군,
+     x264 렌더 AAC copy/비AAC 재인코딩, 3초 후 취소 → `.part` 없음, 한글·공백·괄호 경로), `test_s03_mcp.py`(MCP 흐름)
+  2. `docs/evidence/S03.md`: 폰트 이름 방식(legacy_family + Bold 채택, full_name 방식은 Arial로 대체됨 — 로그 발췌),
+     30분 1080p30(lavfi, 450구간) NVENC 180.5초 speed_x 9.97 / x264 151.7초 speed_x 11.86,
+     스타일 3종 미리보기 `docs/evidence/S03/*.jpg`(13~48KB)
+  3. MCP 흐름 `tests/test_s03_mcp.py::test_mcp_subtitle_flow`(get_segments → update_segments 영어 40개 → preview_frames
+     → render_video → wait_job done). Pretendard가 `fonts/`에 있을 때만 실행(CI skip), 이 PC 통과.
+- 결정·실측:
+  - 폰트 이름: ASS `Fontname` = legacy family(nameID 1) + Bold 플래그. TTC(batang.ttc #2 Gungsuh) 포함 9종 모두 요청 파일 선택.
+  - libass Fontsize = usWinAscent+usWinDescent 높이(em 아님) → Pillow 측정은 환산해서 씀.
+  - `BorderStyle 3` 상자는 OutlineColour로 칠해지고 여백 = Outline. BackColour는 상자 그림자.
+  - 미리보기/클립 시간 정렬은 방식 (b) `setpts=PTS+T/TB,subtitles=…,setpts=PTS-STARTPTS`.
+  - `render`/`render_preview` 작업 params의 `style`에는 템플릿 이름이 아니라 **불러온 스타일 dict 스냅샷**이 들어간다
+    (대기 중 템플릿이 바뀌어도 결과 동일, 테스트용 스타일 사용 가능).
+  - 검사 심각도: 규칙 위반·`glyph_missing` = 오류(렌더 중단), `line_overflow`·`reading_speed` = 경고(결과에 포함).
+  - 템플릿 조정: 하단 여백 7% 기준에 맞춰 `margin_v` 56→84, 48→84, 세로형 480→420.
+- 범위 밖 수정(보고): `tests/test_s01_repo_files.py::test_empty_tool_modules_register_nothing`가 "S01 이후 모듈은 도구를 등록하지
+  않는다"를 검사해 S03 도구 등록과 충돌. 판정 의도(아직 비어 있는 스텁 모듈은 등록 0개)를 유지한 채 "Intentionally empty in S01"
+  표시가 남은 모듈만 검사하도록 좁혔다(다른 판정 완화 없음).
+- 테스트 폰트: `tests/fixtures/s03/fonts/` — Pretendard 서브셋을 "StudioTest Sans"/"LatinOnly Test"로 개명(OFL 예약 글꼴명 준수).
+- 사용자 확인 대기:
+  - `docs/evidence/S03/` 스타일 미리보기 3장의 글자 크기·색 의견
+  - 실제 강의 영상으로 30분 렌더(이번 실측은 inbox가 비어 lavfi 합성 영상 사용)
+- 다음 단계에 알릴 것:
+  - S05가 쓸 공개 함수는 지시문 시그니처 그대로(`build_ass`는 키워드 전용 `settings`/`faces` 추가 인자만 있음).
+  - 미리보기용 프레임 추출 시 시간 보정은 `studio.render.burn.aligned_filter(start)` 사용.
+  - 폰트 검사 실패는 `burn.raise_on_font_problems(fontcheck.verify_fonts(stderr_lines, faces))`.
+  - 자막 문서 쓰기는 `model.modify_doc`(프로젝트 잠금 안에서 읽고-고치고-쓰기).
 
 <!--
 ### S0N — 제목

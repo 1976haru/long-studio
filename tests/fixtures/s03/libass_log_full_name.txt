@@ -1,0 +1,59 @@
+Input #0, lavfi, from 'color=c=black:s=640x360:d=1':
+  Duration: N/A, start: 0.000000, bitrate: N/A
+  Stream #0:0: Video: wrapped_avframe, yuv420p, 640x360 [SAR 1:1 DAR 16:9], 25 fps, 25 tbr, 25 tbn
+[Parsed_subtitles_0 @ 0000021970933600] libass API version: 0x1703000
+[Parsed_subtitles_0 @ 0000021970933600] libass source: commit: 0.17.3-32-g5298859c298d3c570d8d7e3b883a0d63490659b8
+[Parsed_subtitles_0 @ 0000021970933600] Shaper: FriBidi 1.0.16 (SIMPLE) HarfBuzz-ng 10.0.1 (COMPLEX)
+[Parsed_subtitles_0 @ 0000021970933600] Loading font file 'fonts\batang.ttc'
+[Parsed_subtitles_0 @ 0000021970933600] Loading font file 'fonts\malgun.ttf'
+[Parsed_subtitles_0 @ 0000021970933600] Loading font file 'fonts\malgunbd.ttf'
+[Parsed_subtitles_0 @ 0000021970933600] Loading font file 'fonts\Pretendard-Black.otf'
+[Parsed_subtitles_0 @ 0000021970933600] Loading font file 'fonts\Pretendard-Bold.otf'
+[Parsed_subtitles_0 @ 0000021970933600] Loading font file 'fonts\Pretendard-ExtraBold.otf'
+[Parsed_subtitles_0 @ 0000021970933600] Loading font file 'fonts\Pretendard-ExtraLight.otf'
+[Parsed_subtitles_0 @ 0000021970933600] Loading font file 'fonts\Pretendard-Light.otf'
+[Parsed_subtitles_0 @ 0000021970933600] Loading font file 'fonts\Pretendard-Medium.otf'
+[Parsed_subtitles_0 @ 0000021970933600] Loading font file 'fonts\Pretendard-Regular.otf'
+[Parsed_subtitles_0 @ 0000021970933600] Loading font file 'fonts\Pretendard-SemiBold.otf'
+[Parsed_subtitles_0 @ 0000021970933600] Loading font file 'fonts\Pretendard-Thin.otf'
+[Parsed_subtitles_0 @ 0000021970933600] Using font provider directwrite (with GDI)
+Stream mapping:
+  Stream #0:0 -> #0:0 (wrapped_avframe (native) -> png (native))
+Press [q] to stop, [?] for help
+[Parsed_subtitles_0 @ 0000021970935ec0] libass API version: 0x1703000
+[Parsed_subtitles_0 @ 0000021970935ec0] libass source: commit: 0.17.3-32-g5298859c298d3c570d8d7e3b883a0d63490659b8
+[Parsed_subtitles_0 @ 0000021970935ec0] Shaper: FriBidi 1.0.16 (SIMPLE) HarfBuzz-ng 10.0.1 (COMPLEX)
+[Parsed_subtitles_0 @ 0000021970935ec0] Loading font file 'fonts\batang.ttc'
+[Parsed_subtitles_0 @ 0000021970935ec0] Loading font file 'fonts\malgun.ttf'
+[Parsed_subtitles_0 @ 0000021970935ec0] Loading font file 'fonts\malgunbd.ttf'
+[Parsed_subtitles_0 @ 0000021970935ec0] Loading font file 'fonts\Pretendard-Black.otf'
+[Parsed_subtitles_0 @ 0000021970935ec0] Loading font file 'fonts\Pretendard-Bold.otf'
+[Parsed_subtitles_0 @ 0000021970935ec0] Loading font file 'fonts\Pretendard-ExtraBold.otf'
+[Parsed_subtitles_0 @ 0000021970935ec0] Loading font file 'fonts\Pretendard-ExtraLight.otf'
+[Parsed_subtitles_0 @ 0000021970935ec0] Loading font file 'fonts\Pretendard-Light.otf'
+[Parsed_subtitles_0 @ 0000021970935ec0] Loading font file 'fonts\Pretendard-Medium.otf'
+[Parsed_subtitles_0 @ 0000021970935ec0] Loading font file 'fonts\Pretendard-Regular.otf'
+[Parsed_subtitles_0 @ 0000021970935ec0] Loading font file 'fonts\Pretendard-SemiBold.otf'
+[Parsed_subtitles_0 @ 0000021970935ec0] Loading font file 'fonts\Pretendard-Thin.otf'
+[Parsed_subtitles_0 @ 0000021970935ec0] Using font provider directwrite (with GDI)
+[Parsed_subtitles_0 @ 0000021970935ec0] fontselect: (Pretendard Regular, 400, 0) -> ArialMT, 0, ArialMT
+[Parsed_subtitles_0 @ 0000021970935ec0] Glyph 0xAC00 not found, selecting one more font for (Pretendard Regular, 400, 0)
+[Parsed_subtitles_0 @ 0000021970935ec0] fontselect: (Pretendard Regular, 400, 0) -> MalgunGothic, 0, MalgunGothic
+[Parsed_subtitles_0 @ 0000021970935ec0] fontselect: (Pretendard Medium, 400, 0) -> Pretendard-Medium, 0, Pretendard-Medium
+[Parsed_subtitles_0 @ 0000021970935ec0] fontselect: (Pretendard SemiBold, 400, 0) -> Pretendard-SemiBold, 0, Pretendard-SemiBold
+[Parsed_subtitles_0 @ 0000021970935ec0] fontselect: (Pretendard Bold, 400, 0) -> ArialMT, 0, ArialMT
+[Parsed_subtitles_0 @ 0000021970935ec0] Glyph 0xAC00 not found, selecting one more font for (Pretendard Bold, 400, 0)
+[Parsed_subtitles_0 @ 0000021970935ec0] fontselect: (Pretendard Bold, 400, 0) -> MalgunGothic, 0, MalgunGothic
+[Parsed_subtitles_0 @ 0000021970935ec0] fontselect: (Pretendard ExtraBold, 400, 0) -> Pretendard-ExtraBold, 0, Pretendard-ExtraBold
+[Parsed_subtitles_0 @ 0000021970935ec0] fontselect: (Pretendard Black, 400, 0) -> Pretendard-Black, 0, Pretendard-Black
+[Parsed_subtitles_0 @ 0000021970935ec0] fontselect: (Gungsuh, 400, 0) -> Gungsuh, 2, Gungsuh
+[Parsed_subtitles_0 @ 0000021970935ec0] fontselect: (Malgun Gothic Bold, 400, 0) -> MalgunGothicBold, 0, MalgunGothicBold
+[Parsed_subtitles_0 @ 0000021970935ec0] fontselect: (Malgun Gothic, 400, 0) -> MalgunGothic, 0, MalgunGothic
+Output #0, image2, to 'full_name.png':
+  Metadata:
+    encoder         : Lavf61.7.100
+  Stream #0:0: Video: png, rgb24(pc, gbr/unknown/unknown, progressive), 640x360 [SAR 1:1 DAR 16:9], q=2-31, 200 kb/s, 25 fps, 25 tbn
+      Metadata:
+        encoder         : Lavc61.19.100 png
+[out#0/image2 @ 000002197092ca80] video:18KiB audio:0KiB subtitle:0KiB other streams:0KiB global headers:0KiB muxing overhead: unknown
+frame=    1 fps=0.0 q=-0.0 Lsize=N/A time=00:00:00.04 bitrate=N/A speed=0.421x

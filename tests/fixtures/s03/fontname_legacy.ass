@@ -1,0 +1,29 @@
+[Script Info]
+ScriptType: v4.00+
+PlayResX: 640
+PlayResY: 360
+WrapStyle: 2
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: S0,Pretendard,30,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,1,0,7,10,10,10,1
+Style: S1,Pretendard Medium,30,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,1,0,7,10,10,10,1
+Style: S2,Pretendard SemiBold,30,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,1,0,7,10,10,10,1
+Style: S3,Pretendard,30,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,-1,0,0,0,100,100,0,0,1,1,0,7,10,10,10,1
+Style: S4,Pretendard ExtraBold,30,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,1,0,7,10,10,10,1
+Style: S5,Pretendard Black,30,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,1,0,7,10,10,10,1
+Style: S6,Gungsuh,30,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,1,0,7,10,10,10,1
+Style: S7,Malgun Gothic,30,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,-1,0,0,0,100,100,0,0,1,1,0,7,10,10,10,1
+Style: S8,Malgun Gothic,30,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,1,0,7,10,10,10,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.00,0:00:01.00,S0,,0,0,0,,{\pos(10,10)}가나다 Abc 0
+Dialogue: 0,0:00:00.00,0:00:01.00,S1,,0,0,0,,{\pos(10,45)}가나다 Abc 1
+Dialogue: 0,0:00:00.00,0:00:01.00,S2,,0,0,0,,{\pos(10,80)}가나다 Abc 2
+Dialogue: 0,0:00:00.00,0:00:01.00,S3,,0,0,0,,{\pos(10,115)}가나다 Abc 3
+Dialogue: 0,0:00:00.00,0:00:01.00,S4,,0,0,0,,{\pos(10,150)}가나다 Abc 4
+Dialogue: 0,0:00:00.00,0:00:01.00,S5,,0,0,0,,{\pos(10,185)}가나다 Abc 5
+Dialogue: 0,0:00:00.00,0:00:01.00,S6,,0,0,0,,{\pos(10,220)}가나다 Abc 6
+Dialogue: 0,0:00:00.00,0:00:01.00,S7,,0,0,0,,{\pos(10,255)}가나다 Abc 7
+Dialogue: 0,0:00:00.00,0:00:01.00,S8,,0,0,0,,{\pos(10,290)}가나다 Abc 8

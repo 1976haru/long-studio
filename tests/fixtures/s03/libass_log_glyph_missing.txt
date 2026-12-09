@@ -1,0 +1,27 @@
+Input #0, lavfi, from 'color=c=black:s=640x360:d=1':
+  Duration: N/A, start: 0.000000, bitrate: N/A
+  Stream #0:0: Video: wrapped_avframe, yuv420p, 640x360 [SAR 1:1 DAR 16:9], 25 fps, 25 tbr, 25 tbn
+[Parsed_subtitles_0 @ 0000027288c63640] libass API version: 0x1703000
+[Parsed_subtitles_0 @ 0000027288c63640] libass source: commit: 0.17.3-32-g5298859c298d3c570d8d7e3b883a0d63490659b8
+[Parsed_subtitles_0 @ 0000027288c63640] Shaper: FriBidi 1.0.16 (SIMPLE) HarfBuzz-ng 10.0.1 (COMPLEX)
+[Parsed_subtitles_0 @ 0000027288c63640] Loading font file 'f2\arial.ttf'
+[Parsed_subtitles_0 @ 0000027288c63640] Using font provider directwrite (with GDI)
+Stream mapping:
+  Stream #0:0 -> #0:0 (wrapped_avframe (native) -> png (native))
+Press [q] to stop, [?] for help
+[Parsed_subtitles_0 @ 0000027289031e40] libass API version: 0x1703000
+[Parsed_subtitles_0 @ 0000027289031e40] libass source: commit: 0.17.3-32-g5298859c298d3c570d8d7e3b883a0d63490659b8
+[Parsed_subtitles_0 @ 0000027289031e40] Shaper: FriBidi 1.0.16 (SIMPLE) HarfBuzz-ng 10.0.1 (COMPLEX)
+[Parsed_subtitles_0 @ 0000027289031e40] Loading font file 'f2\arial.ttf'
+[Parsed_subtitles_0 @ 0000027289031e40] Using font provider directwrite (with GDI)
+[Parsed_subtitles_0 @ 0000027289031e40] fontselect: (Arial, 400, 0) -> ArialMT, 0, ArialMT
+[Parsed_subtitles_0 @ 0000027289031e40] Glyph 0xC548 not found, selecting one more font for (Arial, 400, 0)
+[Parsed_subtitles_0 @ 0000027289031e40] fontselect: (Arial, 400, 0) -> MalgunGothic, 0, MalgunGothic
+Output #0, image2, to 'g.png':
+  Metadata:
+    encoder         : Lavf61.7.100
+  Stream #0:0: Video: png, rgb24(pc, gbr/unknown/unknown, progressive), 640x360 [SAR 1:1 DAR 16:9], q=2-31, 200 kb/s, 25 fps, 25 tbn
+      Metadata:
+        encoder         : Lavc61.19.100 png
+[out#0/image2 @ 0000027288bf8400] video:2KiB audio:0KiB subtitle:0KiB other streams:0KiB global headers:0KiB muxing overhead: unknown
+frame=    1 fps=0.0 q=-0.0 Lsize=N/A time=00:00:00.04 bitrate=N/A speed=2.73x
