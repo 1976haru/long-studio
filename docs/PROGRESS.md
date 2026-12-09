@@ -13,7 +13,7 @@
 | S04 음성인식 | 완료 (실제 강의 확인 대기) | codex | 52ddbdf | 173 / 2 / 0 |
 | S05 컷 편집 | 완료 (실제 강의 확인 대기) | codex | cd809ae | 192 / 2 / 0 |
 | S06 기존 엔진 | 완료 | claude | 7ab69b3 | 155 / 2 / 0 |
-| S07 CapCut | 완료 (CapCut 앱 확인 대기) | codex | `git log --grep='^\[S07\]'` | 203 / 2 / 0 |
+| S07 CapCut | 완료 (CapCut 앱 확인 대기) | codex | 390f161 | 203 / 2 / 0 |
 | S08 통합·v1.0 | 대기 | | | |
 
 ## 계약 변경 요청
@@ -47,8 +47,8 @@
 
 ### S07 — CapCut 키트와 초안
 
-- 상태: 자동 검증 완료 (CapCut 앱 확인 대기). 담당 codex.
-- 전체 pytest 203 / 2 / 0, compileall 및 diff 검사 통과.
+- 상태: 자동 검증 완료 (CapCut 앱 확인 대기). 담당 codex, 커밋 390f161.
+- 전체 pytest 203 / 2 / 0, compileall 및 diff 검사 통과. GitHub Actions 48415490697 성공 (Ubuntu 195 / 10 / 0, Windows 160 / 45 / 0).
 - 증거: `docs/evidence/S07.md`, `tests/test_s07_capcut.py`. CapCut 9.9.7.4282 종료 상태, 기본 키트 정상, smoke 초안 생성 및 평문 JSON 확인.
 - 사용자 확인 대기: CapCut에서 합본 SRT 한글 표시, Pretendard 설치·재시작 뒤 글꼴 목록, smoke 초안 열기·재생·글자 표시. 확인 후에만 초안 플래그 활성화.
 - 다음 단계: 기본 경로는 키트 내보내기다. 버전이 바뀌면 초안 기능을 재검증한다.
@@ -124,6 +124,7 @@
 
 - 담당: codex
 - 상태: 완료. 전체 pytest 156 통과, 외부 엔진 경로 미설정으로 2 건너뜀, 실패 0. compileall 및 git diff --check 통과. GitHub Actions 48411824930 성공(Windows·Ubuntu).
+- 미리보기 3장의 UTF-8 한글을 확인하고 204c653에서 증거를 교체했다. GitHub Actions 48415403829 성공.
 - 통과 기준 증거: `docs/evidence/S03-fix1.md`, `docs/evidence/S03/*.jpg`, `tests/test_s03_ass.py::test_box_colour_field`.
 - 작업 트리에 있던 카드 감지·ASS 변경을 이어서 검증했다. 이 PC의 FFmpeg는 BorderStyle 4의 이벤트 단위 BackColour 상자를 지원한다. 구형 환경에서는 BorderStyle 3으로 렌더한다.
 - 다음 단계: 기존 `build_ass` 호출 방식과 기존 `_assign_to_job` 별칭 사용 가능. 새 호출부는 `assign_to_job`을 사용한다.
