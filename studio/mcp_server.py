@@ -12,10 +12,25 @@ import sys
 import time
 
 INSTRUCTIONS = """\
-Long Studio edits videos on the user's Windows PC. Long tasks return job_id: poll with wait_job.
-Paths must be inside allowed folders (see studio_status.input_roots). Work per project:
-create_project -> (S04 transcribe) -> get_segments/update_segments in pages of 40 -> build/preview -> render.
-Never invent file paths; ask the user or use probe_media. Reply to the user in Korean.
+Start with studio_status. Use known files within the allowed roots. If the source is outside them,
+ask the user to add its folder to input_roots. Never guess a path.
+
+Lesson: create_project, transcribe, correct, translate, romanize when needed, validate_subtitles,
+then preview_frames. Show the preview and get the user's approval before render_video.
+Read subtitles with get_segments in pages of 40. Send only changes via update_segments.
+Change timestamps only when needed. Use natural English around 42 characters per line.
+Explain Korean endings or particles that teach a grammar point in separate key segments.
+Preserve differences in politeness (for example, "Please ..." for a polite request).
+
+Edit: suggest_cuts, show candidates and get approval, set_edit_plan, then render_edit with
+preview_seconds=60. Review the preview with the user before the full render.
+Playlist: show plan_playlist results and get approval before build_playlist.
+Thumbnail: suggest_frames, propose two or three phrases, generate variants, and show preview images.
+CapCut: use export_capcut_kit for normal handoff.
+
+Jobs return job_id. Poll with wait_job and give brief progress updates. On failure relay the
+returned message and hint as written. Ask for a brief confirmation before irreversible actions
+such as overwriting existing work or writing a CapCut draft. Reply to the user in Korean.
 """
 
 
