@@ -93,6 +93,7 @@
   - 기존 테스트 조정: 읽기가 워커를 되살리므로 "워커 없음" 상태를 보는 테스트는 `model.load_job`(원시 읽기) 또는
     `no_revive` fixture 사용. `test_breakaway_refused_falls_back_to_attached`는 `ensure_worker` 직접 호출 대신 `queue.wait`만으로 복구 확인.
 - 테스트 결과: python -m pytest -q → 74 passed, 0 skipped, 0 failed (FFmpeg 없는 조건 모의: 59 passed, 15 skipped) · compileall OK · git diff --check OK
+  · 커밋 0ea96a4, GitHub Actions run 48384197116: ubuntu 69 passed / 5 skipped, windows(FFmpeg 없음) 59 passed / 15 skipped
 - 다음 단계에 알릴 것: 작업 상태를 "워커 없이" 검사해야 하는 테스트는 `queue.get` 대신 `model.load_job`을 쓸 것
   (queue.get/wait/list_jobs는 필요하면 워커를 띄움).
 
