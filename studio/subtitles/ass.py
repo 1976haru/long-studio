@@ -137,6 +137,7 @@ class LineStyle:
     box: dict[str, Any] | None = None
     max_lines: int = 2
     warnings: list[str] = field(default_factory=list)
+    event_box: bool = False  # BorderStyle 4: one box around the whole event (cards)
 
     @property
     def box_padding(self) -> float:
@@ -150,7 +151,14 @@ class LineStyle:
         if "," in fontname:
             raise StudioError("invalid_params", f"쉼표가 들어간 폰트 이름은 ASS에 쓸 수 없습니다: {fontname}")
         primary = ass_color(self.color)
-        if self.box:
+        if self.box and self.event_box:
+            # BorderStyle 4 (libass 0.17+): one rectangle around all lines of the event, painted with
+            # BackColour and padded by Outline; the glyph outline itself is made fully transparent.
+            # Measured: docs/evidence/S03-fix1.md, studio/render/boxcaps.py.
+            outline_c = "&HFF000000"
+            back_c = ass_color(self.box["color"], self.box["opacity"])
+            border, outline, shadow = 4, self.box_padding, 0.0
+        elif self.box:
             # BorderStyle 3: the opaque box is drawn with OutlineColour, padded by Outline
             # (measured: docs/evidence/S03.md, tests/test_s03_ass.py::test_box_colour_field).
             outline_c = ass_color(self.box["color"], self.box["opacity"])
@@ -175,6 +183,20 @@ def lang_style_name(lang: str) -> str:
     return "L_" + re.sub(r"[^A-Za-z0-9_]", "_", lang)
 
 
+BOX_FALLBACK_WARNING = ("이 FFmpeg의 libass는 이벤트 전체 상자(BorderStyle 4)를 지원하지 않아 key·note 상자를 "
+                        "줄마다 그립니다(계단 모양). FFmpeg를 최신 버전으로 바꾸면 한 상자로 그려집니다.")
+
+
+def card_box_style(settings: Settings | None = None) -> tuple[int, str | None]:
+    """(4, None) if libass draws event-wide boxes, else (3, warning). FFmpeg missing -> (3, None)."""
+    from ..render import boxcaps
+
+    sup = boxcaps.event_box_supported(settings)
+    if sup:
+        return 4, None
+    return 3, (BOX_FALLBACK_WARNING if sup is False else None)
+
+
 def _box(spec: Any, scale: float) -> dict[str, Any] | None:
     if not isinstance(spec, dict) or not spec.get("enabled"):
         return None
@@ -186,7 +208,7 @@ class StyleSet:
     """Fonts and pixel sizes of one style for one frame size (fonts resolved lazily)."""
 
     def __init__(self, style: dict[str, Any], width: int, height: int, settings: Settings | None = None,
-                 faces: list[FontFace] | None = None) -> None:
+                 faces: list[FontFace] | None = None, box_style: int | None = None) -> None:
         self.style = load_style(style)
         self.width, self.height = int(width), int(height)
         if self.width <= 0 or self.height <= 0:
@@ -195,6 +217,8 @@ class StyleSet:
         self._faces = faces
         self._settings = settings
         self._cache: dict[str, LineStyle] = {}
+        self._box_style = box_style  # card boxes: 4 (event-wide) | 3 (per line) | None = detect
+        self.notes: list[str] = []
 
     def _resolve(self, font: str, weight: Any, italic: bool) -> FontFace:
         if self._faces is None:
@@ -225,6 +249,13 @@ class StyleSet:
         self._cache[name] = st
         return st
 
+    def card_box_style(self) -> int:
+        if self._box_style is None:
+            self._box_style, note = card_box_style(self._settings)
+            if note:
+                self.notes.append(note)
+        return self._box_style
+
     def card(self, kind: str, sub: bool = False) -> LineStyle:
         """`KEY` / `KEYSUB` / `NOTE`."""
         name = "NOTE" if kind == "note" else ("KEYSUB" if sub else "KEY")
@@ -244,6 +275,7 @@ class StyleSet:
             box=_box(spec.get("box"), sc), max_lines=int(spec.get("max_lines", 2)),
             warnings=[face.warning] if face.warning else [],
         )
+        st.event_box = bool(st.box) and self.card_box_style() == 4
         self._cache[name] = st
         return st
 
@@ -275,10 +307,11 @@ class StyleSet:
 # ------------------------------------------------------------------ builder
 def build_ass(segments: list[dict], style: dict, languages: list[str], width: int, height: int,
               extra_events: list[dict] | None = None, *, settings: Settings | None = None,
-              faces: list[FontFace] | None = None) -> tuple[str, list[FontFace]]:
+              faces: list[FontFace] | None = None, box_style: int | None = None) -> tuple[str, list[FontFace]]:
     """ASS text and the font faces it requests. `segments` are already in output time.
-    `extra_events`: [{"start","end","kind":"key","text":{...}}] (S05 title cards)."""
-    ss = StyleSet(style, width, height, settings=settings, faces=faces)
+    `extra_events`: [{"start","end","kind":"key","text":{...}}] (S05 title cards).
+    `box_style`: card boxes 4 (one box per event) | 3 (per line) | None = detect with FFmpeg once."""
+    ss = StyleSet(style, width, height, settings=settings, faces=faces, box_style=box_style)
     langs = [str(x) for x in (languages or [])]
     if not langs:
         raise StudioError("invalid_params", "자막 언어 목록이 비어 있습니다.")
@@ -331,9 +364,11 @@ READING_SPEED = {"ko": 14.0, "ja": 14.0, "zh": 14.0, "en": 20.0}
 
 
 def check_layout(segments: list[dict], style: dict, languages: list[str], width: int, height: int, *,
-                 settings: Settings | None = None, faces: list[FontFace] | None = None) -> list[dict]:
-    """Issues: `line_overflow` (warning), `glyph_missing` (error), `reading_speed` (warning)."""
-    ss = StyleSet(style, width, height, settings=settings, faces=faces)
+                 settings: Settings | None = None, faces: list[FontFace] | None = None,
+                 box_style: int | None = None) -> list[dict]:
+    """Issues: `line_overflow` (warning), `glyph_missing` (error), `reading_speed` (warning),
+    `box_style` (warning: card boxes fall back to one box per line)."""
+    ss = StyleSet(style, width, height, settings=settings, faces=faces, box_style=box_style)
     issues: list[dict] = []
     for seg in segments:
         sid = seg.get("id")
@@ -361,4 +396,6 @@ def check_layout(segments: list[dict], style: dict, languages: list[str], width:
                                        "message": f"{sid} {lang}: 초당 {cps:.1f}자(기준 {limit:g}자)"})
     for w in style_warnings(ss):
         issues.append({"type": "font_weight", "severity": "warning", "id": None, "message": w})
+    for w in ss.notes:
+        issues.append({"type": "box_style", "severity": "warning", "id": None, "message": w})
     return issues

@@ -117,7 +117,7 @@ def run(ctx, args: list[str], *, progress_key: str = "value") -> dict[str, Any]:
                                 stderr=subprocess.PIPE, creationflags=_flags())
     except OSError as exc:
         raise StudioError("engine_failed", f"shorts 엔진을 실행하지 못했습니다: {exc}") from exc
-    ff._assign_to_job(proc)  # FFmpeg children of the engine die with the worker
+    ff.assign_to_job(proc)  # FFmpeg children of the engine die with the worker
     events: queue_mod.Queue = queue_mod.Queue()
     stderr_tail: list[str] = []
 

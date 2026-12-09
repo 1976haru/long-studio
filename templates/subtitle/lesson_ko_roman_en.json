@@ -4,11 +4,11 @@
   "description": "16:9 lesson with three lines: Korean, romanization (italic, light blue), English",
   "ref_height": 1080,
   "lines": {
-    "ko":    {"font": "Pretendard", "weight": "Bold",    "size": 60, "color": "#FFFFFF",
+    "ko":    {"font": "Pretendard", "weight": "Bold",    "size": 80, "color": "#FFFFFF",
               "outline": 4, "outline_color": "#000000", "shadow": 1, "shadow_color": "#00000080"},
-    "roman": {"font": "Pretendard", "weight": "Regular", "italic": true, "size": 36, "color": "#CFE8FF",
+    "roman": {"font": "Pretendard", "weight": "Regular", "italic": true, "size": 42, "color": "#CFE8FF",
               "outline": 3, "outline_color": "#000000", "shadow": 0},
-    "en":    {"font": "Pretendard", "weight": "Medium",  "size": 40, "color": "#FFE27A",
+    "en":    {"font": "Pretendard", "weight": "Medium",  "size": 52, "color": "#FFE27A",
               "outline": 3, "outline_color": "#000000", "shadow": 0},
     "*":     {"font": "Noto Sans JP", "weight": "Medium", "size": 40, "color": "#FFFFFF",
               "outline": 3, "outline_color": "#000000", "shadow": 0}
@@ -16,7 +16,7 @@
   "dialogue": {"align": "bottom", "margin_v": 84, "margin_h": 96, "max_lines_per_language": 2,
                "box": {"enabled": false, "color": "#000000", "opacity": 0.5, "padding": 16}},
   "key":  {"align": "top", "margin_v": 48, "margin_h": 96, "font": "Pretendard", "weight": "ExtraBold",
-           "size": 54, "color": "#111111", "sub_size": 34,
+           "size": 60, "color": "#111111", "sub_size": 38,
            "box": {"enabled": true, "color": "#FFE27A", "opacity": 1.0, "padding": 20}},
   "note": {"align": "top", "margin_v": 48, "margin_h": 96, "font": "Pretendard", "weight": "Medium",
            "size": 36, "color": "#FFFFFF", "box": {"enabled": true, "color": "#000000", "opacity": 0.55, "padding": 14}}

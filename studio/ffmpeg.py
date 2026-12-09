@@ -338,7 +338,7 @@ def _kill_on_close_job():
         return _job_handle or None
 
 
-def _assign_to_job(proc: subprocess.Popen) -> None:
+def assign_to_job(proc: subprocess.Popen) -> None:
     job = _kill_on_close_job()
     if not job:
         return
@@ -355,6 +355,9 @@ def _assign_to_job(proc: subprocess.Popen) -> None:
 
 
 # ------------------------------------------------------------------ process runner
+_assign_to_job = assign_to_job
+
+
 def terminate_process(proc: subprocess.Popen, wait: float = 5.0) -> None:
     """terminate() -> wait -> kill(). Adapted from long/app/core.py `_terminate_process`."""
     if proc.poll() is not None:

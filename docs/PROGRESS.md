@@ -9,6 +9,7 @@
 | S01 뼈대 | 완료 | claude | e474588 외 (git log `[S01]`) | 71 / 0 / 0 |
 | S02 썸네일 | 완료 | claude | (git log `[S02]`) | 139 / 0 / 0 |
 | S03 자막·렌더 | 완료 | claude | 2106444 | 119 / 0 / 0 |
+| S03-fix1 자막 카드·크기 | 완료 | codex | `git log --grep=S03-fix1` | 156 / 2 / 0 |
 | S04 음성인식 | 대기 | | | |
 | S05 컷 편집 | 대기 | | | |
 | S06 기존 엔진 | 완료 | claude | 7ab69b3 | 155 / 2 / 0 |
@@ -96,6 +97,14 @@
   · 커밋 0ea96a4, GitHub Actions run 48384197116: ubuntu 69 passed / 5 skipped, windows(FFmpeg 없음) 59 passed / 15 skipped
 - 다음 단계에 알릴 것: 작업 상태를 "워커 없이" 검사해야 하는 테스트는 `queue.get` 대신 `model.load_job`을 쓸 것
   (queue.get/wait/list_jobs는 필요하면 워커를 띄움).
+
+### S03-fix1 — 자막 카드와 글자 크기
+
+- 담당: codex
+- 상태: 완료. 전체 pytest 156 통과, 외부 엔진 경로 미설정으로 2 건너뜀, 실패 0. compileall 및 git diff --check 통과.
+- 통과 기준 증거: `docs/evidence/S03-fix1.md`, `docs/evidence/S03/*.jpg`, `tests/test_s03_ass.py::test_box_colour_field`.
+- 작업 트리에 있던 카드 감지·ASS 변경을 이어서 검증했다. 이 PC의 FFmpeg는 BorderStyle 4의 이벤트 단위 BackColour 상자를 지원한다. 구형 환경에서는 BorderStyle 3으로 렌더한다.
+- 다음 단계: 기존 `build_ass` 호출 방식과 기존 `_assign_to_job` 별칭 사용 가능. 새 호출부는 `assign_to_job`을 사용한다.
 
 ### S02 — 썸네일: 템플릿 · 한글/일본어 조판 · 자동 축소 · 강조색 · 프레임 후보
 - 상태: 완료 (사용자 확인 대기 1건 — 아래)

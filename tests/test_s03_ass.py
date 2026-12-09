@@ -56,7 +56,7 @@ def test_header_styles_scaling_and_event_order(fonts_env):
         {"id": "s0003", "start": 1, "end": 6, "kind": "key", "text": {"ko": "-아/어 주세요", "en": "please do"}},
         {"id": "s0004", "start": 2, "end": 4, "kind": "note", "text": {"ko": "메모"}},
     ]
-    text, faces = ass.build_ass(segs, TEST_STYLE, ["ko", "roman", "en"], 1280, 720)
+    text, faces = ass.build_ass(segs, TEST_STYLE, ["ko", "roman", "en"], 1280, 720, box_style=3)
     for line in ("ScriptType: v4.00+", "PlayResX: 1280", "PlayResY: 720", "WrapStyle: 2",
                  "ScaledBorderAndShadow: yes", "YCbCr Matrix: TV.709"):
         assert line in text
@@ -71,6 +71,11 @@ def test_header_styles_scaling_and_event_order(fonts_env):
     # key = top centre box (BorderStyle 3), padding as Outline, box colour in OutlineColour
     assert sty["KEY"][18] == "8" and sty["KEY"][15] == "3" and sty["KEY"][5] == "&H007AE2FF"
     assert sty["KEY"][16] == "13.33" and sty["L_ko"][18] == "2"
+    # BorderStyle 4: one box per event in BackColour, padding as Outline, glyph outline transparent
+    sty4 = _styles(ass.build_ass(segs, TEST_STYLE, ["ko", "roman", "en"], 1280, 720, box_style=4)[0])
+    assert sty4["KEY"][15] == "4" and sty4["KEY"][6] == "&H007AE2FF" and sty4["KEY"][5] == "&HFF000000"
+    assert sty4["KEYSUB"][15] == "4" and sty4["KEYSUB"][6] == sty4["KEY"][6] and sty4["KEY"][16] == "13.33"
+    assert sty4["NOTE"][15] == "4" and sty4["L_ko"][15] == "1"  # dialogue lines are unchanged
     ev = _events(text)
     assert [e.split(",")[1] for e in ev] == ["0:00:01.00", "0:00:01.00", "0:00:02.00", "0:00:05.00"]
     first = ev[0].split(",", 9)[9]
@@ -151,8 +156,9 @@ def test_validate_subtitles_tool(fonts_env, monkeypatch):
 
 
 @pytest.mark.ffmpeg
-def test_box_colour_field(studio_env, tmp_path):
-    """BorderStyle 3: the box is painted with OutlineColour (BackColour is the box's shadow)."""
+@pytest.mark.parametrize("box_style", [3, 4])
+def test_box_colour_field(studio_env, tmp_path, box_style):
+    """Render unequal lines and verify the event-wide rectangle on supported libass."""
     from PIL import Image
 
     install_test_fonts(studio_env)
@@ -170,3 +176,10 @@ def test_box_colour_field(studio_env, tmp_path):
     raw = im.crop((0, 0, 640, 120)).tobytes()
     reds = sum(1 for i in range(0, len(raw), 3) if raw[i] > 200 and raw[i + 1] < 40 and raw[i + 2] < 40)
     assert reds > 500, reds  # the box (about 1300 px here); text is white, nothing else is red
+    if box_style == 4:
+        mask = im.getchannel("R").point(lambda value: 255 if value > 200 else 0)
+        left, top, right, bottom = mask.getbbox()
+        assert bottom - top > 25
+        for y in range(top + 2, bottom - 2):
+            assert mask.getpixel((left + 2, y)) == 255
+            assert mask.getpixel((right - 3, y)) == 255
