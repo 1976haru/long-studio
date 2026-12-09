@@ -7,8 +7,8 @@
 | 단계 | 상태 | 담당 | 마지막 커밋 | 테스트(통과/skip/실패) |
 |---|---|---|---|---|
 | S01 뼈대 | 완료 | claude | e474588 외 (git log `[S01]`) | 71 / 0 / 0 |
-| S02 썸네일 | 대기 | | | |
-| S03 자막·렌더 | 완료 | claude | (git log `[S03]`) | 119 / 0 / 0 |
+| S02 썸네일 | 완료 | claude | (git log `[S02]`) | 139 / 0 / 0 |
+| S03 자막·렌더 | 완료 | claude | 2106444 | 119 / 0 / 0 |
 | S04 음성인식 | 대기 | | | |
 | S05 컷 편집 | 대기 | | | |
 | S06 기존 엔진 | 대기 | | | |
@@ -97,12 +97,34 @@
 - 다음 단계에 알릴 것: 작업 상태를 "워커 없이" 검사해야 하는 테스트는 `queue.get` 대신 `model.load_job`을 쓸 것
   (queue.get/wait/list_jobs는 필요하면 워커를 띄움).
 
+### S02 — 썸네일: 템플릿 · 한글/일본어 조판 · 자동 축소 · 강조색 · 프레임 후보
+- 상태: 완료 (사용자 확인 대기 1건 — 아래)
+- 담당: claude (권장 담당은 Codex였으나 묶음 A 지시로 수행)
+- 커밋: (git log `[S02]`)
+- 테스트: python -m pytest -q → 139 passed, 0 skipped, 0 failed (FFmpeg 없는 조건 모의: 109 passed, 30 skipped)
+  · compileall OK · git diff --check OK
+- 통과 기준 증거:
+  1. `tests/test_s02_thumbnail.py`(19개): 조판 3제목 상자 안 / 40자 자동 축소 / 200자 `text_too_long` + N자 통과·N+3자 실패 /
+     균형(마지막 줄 ≥ 35%) / 일본어 금칙 / 한국어 문장부호 줄머리 금지 / 강조 스팬 / 이모지 `glyph_missing` /
+     잡음 배경 2MB 이하 JPEG / safe_area 경고 / auto_color / (ffmpeg) video_frame 배경 + suggest_frames 12개·25초 /
+     한글·공백·괄호 경로 + 같은 이름 `_1` / 성능(1장 < 1.5초, 3안+미리보기 < 6초)
+  2. `docs/evidence/S02.md` + `docs/evidence/S02/*.jpg` 6장(640px, 12~43KB), 폰트·제목 기록
+  3. `tests/test_s02_mcp.py::test_mcp_make_thumbnail`(실제 MCP 세션, 응답 20KB 이하) — Pretendard 있을 때만 실행
+- 구현 메모:
+  - 모듈: `studio/thumbnail/{templates,markup,layout,render,frames}.py`, 도구 `make_thumbnail`·`suggest_frames`(즉시형).
+  - 템플릿의 `scrim.type: "top"`, `safe_area.avoid_bottom`(short_cover)도 지원. `fill`이 없는 badge(playlist_cafe)는 글자만.
+  - 배경을 비우면: 프로젝트가 있으면 원본 30% 지점 프레임, 없으면 어두운 그라디언트.
+  - 테스트는 S03의 OFL 테스트 폰트("StudioTest Sans")로 템플릿 폰트를 바꿔 실행 → CI에서도 한글 조판 검사가 돈다.
+- 사용자 확인 대기: `docs/evidence/S02/` 6장을 보고 템플릿 디자인 의견
+- 다음 단계에 알릴 것: 썸네일 파일은 덮어쓰지 않는다(`_1`, `_2`…). 프로젝트가 있으면 `outputs`에 `thumbnail`로 기록됨.
+
 ### S03 — 자막 문서 · ASS/SRT · 폰트 적용 검증 · 미리보기 · 자막 입혀 렌더
 - 상태: 완료 (사용자 확인 대기 2건 — 아래)
 - 담당: claude
-- 커밋: (git log `[S03]`)
+- 커밋: 2106444
 - 테스트: python -m pytest -q → 119 passed, 0 skipped, 0 failed (FFmpeg 없는 조건 모의: 90 passed, 29 skipped)
   · compileall OK · git diff --check OK
+  · GitHub Actions run 48395720210: ubuntu(FFmpeg·fontconfig) 113 passed / 6 skipped, windows(FFmpeg 없음) 90 passed / 29 skipped
 - 통과 기준 증거:
   1. pytest 전체 통과 — 위 수치. S03 테스트: `tests/test_s03_doc.py`(문서·400구간 20KB·가져오기), `test_s03_srt.py`,
      `test_s03_ass.py`(색·비례·전각·줄 순서·시간·넘침·글리프·상자 색 실측), `test_s03_fontcheck.py`(실제 로그 fixture 파서 +
