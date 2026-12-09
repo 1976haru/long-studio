@@ -496,6 +496,12 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--now", action="store_true", help="with --stop: cancel the current job first")
     ap.add_argument("--detached-mode", default="", help=argparse.SUPPRESS)
     args = ap.parse_args(argv)
+    # Console messages are Korean; a redirected stdout on a non-Korean locale (cp1252) must not crash.
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(errors="replace")  # type: ignore[union-attr]
+        except (AttributeError, ValueError):
+            pass
 
     import logging
 
