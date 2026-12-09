@@ -1,1 +1,2 @@
-# CapCut draft dependencies. S07 fills this file (optional path, feature flag).
+# Optional CapCut draft writer.
+pycapcut==0.0.4
