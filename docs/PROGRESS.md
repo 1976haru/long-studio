@@ -11,7 +11,7 @@
 | S03 자막·렌더 | 완료 | claude | 2106444 | 119 / 0 / 0 |
 | S04 음성인식 | 대기 | | | |
 | S05 컷 편집 | 대기 | | | |
-| S06 기존 엔진 | 완료 | claude | (git log `[S06]`) | 155 / 2 / 0 |
+| S06 기존 엔진 | 완료 | claude | 7ab69b3 | 155 / 2 / 0 |
 | S07 CapCut | 대기 | | | |
 | S08 통합·v1.0 | 대기 | | | |
 
@@ -160,9 +160,10 @@
 ### S06 — 기존 엔진 연결: long(플레이리스트 무재인코딩) · shorts(숏츠 CLI)
 - 상태: 완료 (사용자 확인 대기 1건 — 사용자 PC 실제 저장소 실측)
 - 담당: claude
-- 커밋: (git log `[S06]`)
+- 커밋: 7ab69b3
 - 테스트: python -m pytest -q → 155 passed, 2 skipped(실제 엔진 opt-in: LONG_REPO_PATH/SHORTS_REPO_PATH 없음), 0 failed
   · compileall OK · git diff --check OK · 실제 엔진 clone으로 `-k real` 2 passed
+  · GitHub Actions run 48400212371: ubuntu 148 passed / 9 skipped, windows(FFmpeg 없음) 119 passed / 38 skipped
 - 통과 기준 증거:
   1. pytest 전체 통과 — 위 수치. `tests/test_s06_engines.py` 16개(가짜 long core·가짜 shorts_cli, `tests/fixtures/s06/`)
   2. `docs/evidence/S06.md`: 공개 저장소 읽기 전용 clone(long cbbcf18 / shorts 4e97303 v0.8.0)으로 실측 —
