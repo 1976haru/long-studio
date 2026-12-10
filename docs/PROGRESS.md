@@ -33,6 +33,8 @@
 
 ### S08 — 통합·복구 검증과 사용 문서
 
+- Linux에서 MCP SDK stdio로 `studio_status`와 `list_jobs`를 호출하고, 합성 30분 영상 렌더 중 MCP 세션을 다시 연결해 동일 작업 ID의 `done`을 확인했다. 전체 pytest 204 / 10 / 0, Pretendard 설치 후 자막·썸네일 MCP 및 숏츠 stderr 회귀 3 / 0 / 0. Windows 사용자 Codex·CapCut 앱 및 실제 강의 판정은 대기. [실측](evidence/S08.md#linux-mcp-재연결과-합성-30분-렌더)
+
 - Windows 최종 검증 시작점 `647dc01`: 첫 전체 pytest 210 / 2 / 1, 전체 재실행 211 / 2 / 0. `test_make_short_success_with_noise_lines`가 숏츠 작업 로그에서 가짜 엔진의 stderr 줄을 찾지 못하는 문제가 단독 실행에서도 재현됐다. [Windows 재확인](evidence/S08.md#windows-최종-검증-재확인)
 - S06 숏츠 브리지에서 두 파이프의 로그 기록을 작업 스레드 한 곳으로 옮기고, stdout이 먼저 닫힌 뒤 도착한 stderr까지 기록하도록 수정했다. 재현 테스트와 판정은 [숏츠 작업 로그 회귀 검증](evidence/S08.md#숏츠-작업-로그-회귀-검증)에 남겼다.
 
