@@ -12,7 +12,7 @@ import sys
 import threading
 import time
 from pathlib import Path
-from typing import Any
+from typing import Any, BinaryIO
 
 from .. import ffmpeg as ff
 from ..errors import Cancelled, StudioError
@@ -118,28 +118,31 @@ def run(ctx, args: list[str], *, progress_key: str = "value") -> dict[str, Any]:
     except OSError as exc:
         raise StudioError("engine_failed", f"shorts 엔진을 실행하지 못했습니다: {exc}") from exc
     ff.assign_to_job(proc)  # FFmpeg children of the engine die with the worker
-    events: queue_mod.Queue = queue_mod.Queue()
+    events: queue_mod.Queue[tuple[str, bytes | None]] = queue_mod.Queue()
     stderr_tail: list[str] = []
 
-    def read_stdout() -> None:
-        assert proc.stdout is not None
-        for raw in proc.stdout:
-            events.put(raw)
-        events.put(None)
+    def read_pipe(pipe: BinaryIO, stream: str) -> None:
+        try:
+            with pipe:
+                for raw in pipe:
+                    events.put((stream, raw))
+        finally:
+            if stream == "stdout":
+                events.put((stream, None))
 
-    def read_stderr() -> None:
-        assert proc.stderr is not None
-        for raw in proc.stderr:
-            line = raw.decode("utf-8", "replace").rstrip("\r\n")
-            stderr_tail.append(line)
-            del stderr_tail[:-30]
-            try:
-                ctx.log(f"[shorts stderr] {line}")
-            except OSError:
-                pass
+    def log_stderr(raw: bytes) -> None:
+        line = raw.decode("utf-8", "replace").rstrip("\r\n")
+        stderr_tail.append(line)
+        del stderr_tail[:-30]
+        try:
+            ctx.log(f"[shorts stderr] {line}")
+        except OSError as exc:
+            log.warning("could not append shorts stderr to the job log: %s", exc)
 
-    t_out = threading.Thread(target=read_stdout, daemon=True)
-    t_err = threading.Thread(target=read_stderr, daemon=True)
+    # Drain both pipes concurrently, but append to the job log only from this thread.
+    assert proc.stdout is not None and proc.stderr is not None
+    t_out = threading.Thread(target=read_pipe, args=(proc.stdout, "stdout"), daemon=True)
+    t_err = threading.Thread(target=read_pipe, args=(proc.stderr, "stderr"), daemon=True)
     t_out.start()
     t_err.start()
     final: dict | None = None
@@ -150,10 +153,13 @@ def run(ctx, args: list[str], *, progress_key: str = "value") -> dict[str, Any]:
     cancel_deadline = None
     while not eof:
         try:
-            raw = events.get(timeout=0.5)
+            stream, raw = events.get(timeout=0.5)
         except queue_mod.Empty:
-            raw = b""
-        if raw is None:
+            stream, raw = "stdout", b""
+        if stream == "stderr":
+            assert raw is not None
+            log_stderr(raw)
+        elif raw is None:
             eof = True
         elif raw:
             text = raw.decode("utf-8", "replace").strip()
@@ -206,6 +212,12 @@ def run(ctx, args: list[str], *, progress_key: str = "value") -> dict[str, Any]:
     except OSError:
         pass
     t_err.join(timeout=5)
+    # stderr can still have queued lines when stdout reaches EOF. Take a snapshot so an
+    # inherited stderr pipe cannot keep the job running by adding more messages indefinitely.
+    for _ in range(events.qsize()):
+        stream, raw = events.get_nowait()
+        if stream == "stderr" and raw is not None:
+            log_stderr(raw)
     if cancelled or (final and final.get("code") == "cancelled") or (final and final.get("cancelled")):
         raise Cancelled()
     if final is None:

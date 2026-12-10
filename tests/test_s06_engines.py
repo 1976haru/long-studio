@@ -7,6 +7,7 @@ import json
 import os
 import shutil
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -17,6 +18,7 @@ from studio.engines import long_bridge, shorts_bridge
 from studio.errors import StudioError
 from studio.jobs import model as jobmodel
 from studio.jobs import queue
+from studio.jobs.registry import JobContext
 from studio.tools import engine_tools as et
 
 FIX = Path(__file__).resolve().parent / "fixtures" / "s06"
@@ -232,6 +234,35 @@ def test_make_short_success_with_noise_lines(shorts_env):
     assert res["engine"]["version"] == "0.0.0-fake"
     log = jobmodel.log_path(r["job_id"], shorts_env.settings()).read_text(encoding="utf-8")
     assert "stderr log line from fake engine" in log
+
+
+def test_shorts_logs_both_streams_from_the_job_thread(shorts_env, monkeypatch):
+    audio, bg = _inputs(shorts_env)
+    settings = shorts_env.settings()
+    job = jobmodel.new_job("short", {})
+    ctx = JobContext(job, settings)
+    owner = threading.get_ident()
+    append_log = ctx.log
+
+    def append_on_owner(line):
+        if threading.get_ident() != owner:
+            raise PermissionError("simulated concurrent append to the job log")
+        append_log(line)
+
+    monkeypatch.setattr(ctx, "log", append_on_owner)
+    job_path = shorts_bridge.write_job(ctx.workdir, "short_job.json", {
+        "schema": shorts_bridge.JOB_SCHEMA, "audio": str(audio), "background": str(bg),
+        "output": str(shorts_env.exports / "short.mp4"),
+    })
+    result = shorts_bridge.run(ctx, ["render", "--job", str(job_path)])
+
+    assert result["ok"] and result["contract_warnings"]
+    lines = jobmodel.log_path(job["id"], settings).read_text(encoding="utf-8").splitlines()
+    assert "[shorts stdout, not JSON] this line is not JSON" in lines
+    assert [line for line in lines if line.startswith("[shorts stderr]")] == [
+        "[shorts stderr] stderr log line from fake engine",
+        "[shorts stderr] stderr final line from fake engine",
+    ]
 
 
 def test_make_short_error_mapping(shorts_env):

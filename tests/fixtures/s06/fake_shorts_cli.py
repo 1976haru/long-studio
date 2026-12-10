@@ -68,6 +68,7 @@ def main(argv):
         out.write_bytes(b"fake mp4 " + json.dumps(job).encode("utf-8"))
         emit(event="result", ok=True, output=str(out), duration=45.02, start=12.0, fit_mode=job.get("fit_mode"),
              background_had_audio=False, warnings=[], elapsed_sec=0.3, use_nvenc=job.get("use_nvenc"))
+        sys.stderr.write("stderr final line from fake engine")
         return 0
     if cmd == "batch":
         outdir = Path(job["output_dir"])
