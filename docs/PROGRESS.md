@@ -14,7 +14,7 @@
 | S05 컷 편집 | 완료 (실제 강의 확인 대기) | codex | cd809ae | 192 / 2 / 0 |
 | S06 기존 엔진 | 완료 | claude | 7ab69b3 | 155 / 2 / 0 |
 | S07 CapCut | 완료 (CapCut 앱 확인 대기) | codex | 390f161 | 203 / 2 / 0 |
-| S08 통합·v1.0 | 막힘 (Windows 기준선 실패, 실측 대기) | codex | `git log --grep='^\[S08\]'` | 210 / 2 / 1 |
+| S08 통합·v1.0 | 막힘 (Windows 실측 대기) | codex | `git log --grep='^\[S08\]'` | 211 / 2 / 0 (재실행) |
 
 ## 계약 변경 요청
 (형식: 날짜 / 요청 단계 / 바꿀 계약 / 이유 / 제안 / 처리 결과)
@@ -33,7 +33,7 @@
 
 ### S08 — 통합·복구 검증과 사용 문서
 
-- Windows 최종 검증 시작점 `647dc01`: 전체 pytest 210 / 2 / 1. `test_make_short_success_with_noise_lines`가 숏츠 작업 로그에서 가짜 엔진의 stderr 줄을 찾지 못했다. 같은 테스트 단독 실행에서도 재현되어 단계 시작 규칙에 따라 릴리스를 보류했다. [Windows 재확인](evidence/S08.md#windows-최종-검증-재확인)
+- Windows 최종 검증 시작점 `647dc01`: 첫 전체 pytest 210 / 2 / 1, 전체 재실행 211 / 2 / 0. `test_make_short_success_with_noise_lines`가 숏츠 작업 로그에서 가짜 엔진의 stderr 줄을 찾지 못하는 문제가 단독 실행에서도 재현됐다. [Windows 재확인](evidence/S08.md#windows-최종-검증-재확인)
 
 - 상태: 자동 검증 완료. 실제 Codex 연결 및 30분 렌더 종료·재시작 검증을 기다리고 있어 v1.0 확정은 막힘. 담당 codex.
 - 기준선 203 / 2 / 0, 작업 후 209 / 2 / 0. 기존 외부 엔진 경로 미설정 2건을 건너뛰었다. compileall 및 git diff --check 통과.
